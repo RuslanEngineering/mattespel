@@ -76,18 +76,42 @@ const sfx={
 /* ---------- Röst ---------- */
 const synth=window.speechSynthesis;
 let voices=[];
-function loadVoices(){ if(synth) try{ voices=synth.getVoices().filter(v=>/^sv/i.test(v.lang)); }catch(e){} }
+/* Röster identifieras med voiceURI: iOS har t.ex. två röster som båda heter "Alva" (standard och förbättrad). */
+const vKey=v=>v.voiceURI||v.name;
+function vQuality(v){
+  const s=(v.voiceURI||"")+" "+v.name;
+  if(/premium/i.test(s)) return "Premium";
+  if(/enhanced|förbättrad|natural|neural|online/i.test(s)) return "Förbättrad";
+  if(/compact|kompakt/i.test(s)) return "Standard";
+  if(/siri/i.test(s)) return "Siri";
+  return "";
+}
+function vLabel(v){
+  const base=v.name.replace(/\s*\((enhanced|premium|förbättrad|compact)\)\s*/ig,"").replace(/^Microsoft\s+|\s*-\s*Swedish.*$/ig,"");
+  const q=vQuality(v);
+  return base+(q?` (${q})`:"")+(v.localService===false?" ☁️":"");
+}
+function loadVoices(){ if(synth) try{
+  const seen=new Set();
+  voices=synth.getVoices().filter(v=>/^sv/i.test((v.lang||"").replace("_","-"))).filter(v=>{ const k=vKey(v); if(seen.has(k)) return false; seen.add(k); return true; });
+}catch(e){} }
 if(synth){ loadVoices(); if(synth.addEventListener) synth.addEventListener("voiceschanged",loadVoices); else synth.onvoiceschanged=loadVoices; }
 function rankedVoices(){
   if(!voices.length) loadVoices();
-  const score=v=>(/natural|neural|online|premium|enhanced|förbättrad/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(/sofie|alva|klara|hillevi|mattias|oskar/i.test(v.name)?1:0);
+  const q={Premium:6,"Förbättrad":5,Siri:3,"":1,Standard:0};
+  const score=v=>(q[vQuality(v)]||0)+(/google/i.test(v.name)?2:0)+(/sofie|alva|klara|hillevi|mattias|oskar/i.test(v.name)?1:0);
   return voices.slice().sort((a,b)=>score(b)-score(a));
 }
 function bestVoice(alt){
   const list=rankedVoices();
-  const chosen=list.find(v=>v.name===S.voiceName);
-  if(alt && list.length>1){ const other=list.filter(v=>v!==chosen); return chosen ? other[0] : list[1]; }
-  return chosen||list[0]||null;
+  const chosen=list.find(v=>vKey(v)===S.voiceName)||list.find(v=>v.name===S.voiceName);
+  const main=chosen||list[0]||null;
+  if(alt && main && list.length>1){
+    /* helst en röst med annat namn, annars en annan kvalitet av samma */
+    const other=list.find(v=>v.name!==main.name)||list.find(v=>v!==main);
+    return other||main;
+  }
+  return main;
 }
 /* Röstkaraktärer: samma röst med olika tonhöjd (p) och tempo (r). alt = använd en annan svensk röst om enheten har flera. */
 const CHARS=[
@@ -284,10 +308,10 @@ function openSettings(o={}){
   <div class="ms-chars">${CHARS.map(c=>`<button class="ms-char ${(S.char||"auto")===c.id?"sel":""}" data-c="${c.id}"><span class="ms-ce">${c.e}</span><b>${esc(c.n)}</b>${c.d?`<small>${esc(c.d)}</small>`:""}</button>`).join("")}</div>
   <label class="ms-set" style="margin-top:10px"><span>🎲 Blanda röster<small>Olika karaktärer turas om att berömma dig</small></span><input type="checkbox" class="ms-sw" data-k="mix" ${S.mix?"checked":""}></label>
   <div class="ms-set"><span>🐢 Hastighet</span><select class="ms-sel" data-k="rate">${[[.8,"Långsam"],[1,"Normal"],[1.15,"Snabb"]].map(([v,l])=>`<option value="${v}" ${S.rate==v?"selected":""}>${l}</option>`).join("")}</select></div>
-  <div class="ms-set"><span>🎙️ Grundröst<small>${voices.length} svensk${voices.length===1?"":"a"} röst${voices.length===1?"":"er"} på enheten</small></span><select class="ms-sel" data-k="vname"><option value="">Automatisk</option>${voices.map(v=>`<option value="${esc(v.name)}" ${v.name===S.voiceName?"selected":""}>${esc(v.name)}</option>`).join("")}</select></div>
+  <div class="ms-set"><span>🎙️ Grundröst<small>${voices.length} svensk${voices.length===1?"":"a"} röst${voices.length===1?"":"er"} på enheten</small></span><select class="ms-sel" data-k="vname"><option value="">Automatisk</option>${voices.map(v=>`<option value="${esc(vKey(v))}" ${(vKey(v)===S.voiceName||v.name===S.voiceName)?"selected":""}>${esc(vLabel(v))}</option>`).join("")}</select></div>
   ${synth&&!voices.length?`<p class="ms-tsub">Ingen svensk röst hittades på den här enheten.</p>`:""}
   <details class="ms-rule" style="margin-top:8px"><summary>💡 Fler och bättre röster</summary><ul>
-    <li><b>iPhone/iPad:</b> Inställningar → Hjälpmedel → Talat innehåll → Röster → Svenska. Ladda ner t.ex. Alva (Förbättrad), Klara och Oskar.</li>
+    <li><b>iPhone/iPad:</b> Inställningar → Hjälpmedel → Talat innehåll → Röster → Svenska. Ladda ner t.ex. Alva (Förbättrad), Klara och Oskar. Obs: Apple låter inte webbappar använda alla nedladdade röster. Premium- och Siri-röster brukar inte synas här.</li>
     <li><b>Android:</b> Inställningar → Hjälpmedel → Text till tal → Googles talmotor → Installera röstdata → Svenska. Välj bland flera röster.</li>
     <li><b>Dator:</b> Microsoft Edge har naturliga svenska röster (Sofie, Mattias, Hillevi).</li>
     <li>Ladda om spelet efteråt så dyker rösterna upp under Grundröst.</li></ul></details>
@@ -303,7 +327,7 @@ function openSettings(o={}){
     const k=e.target.dataset.k; if(!k) return;
     if(k==="sfx") S.sfx=e.target.checked; else if(k==="voice") S.voice=e.target.checked; else if(k==="auto") S.autoRead[C.ak]=e.target.checked;
     else if(k==="mix") S.mix=e.target.checked;
-    else if(k==="rate") S.rate=parseFloat(e.target.value); else if(k==="vname") S.voiceName=e.target.value;
+    else if(k==="rate") S.rate=parseFloat(e.target.value); else if(k==="vname"){ S.voiceName=e.target.value; saveS(); const c=activeChar(); say(c.s,{force:true,char:c.id}); }
     saveS(); if(k==="sfx"&&S.sfx) sfx.good(1);
   });
   p.addEventListener("click",e=>{
