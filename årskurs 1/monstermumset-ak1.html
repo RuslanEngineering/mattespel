@@ -340,9 +340,13 @@ function rankedVoices(){
   const score=v=>(q[vQuality(v)]||0)+(/google/i.test(v.name)?2:0)+(/sofie|alva|klara|hillevi|mattias|oskar/i.test(v.name)?1:0);
   return voices.slice().sort((a,b)=>score(b)-score(a));
 }
+/* iPhone/iPad: Safari visar bara standardrösterna för webbsidor. Sätts ingen röst alls används
+   i stället den svenska röst man valt under Inställningar → Hjälpmedel → Talat innehåll → Röster. */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 function bestVoice(alt){
   const list=rankedVoices();
   const chosen=list.find(v=>vKey(v)===S.voiceName)||list.find(v=>v.name===S.voiceName);
+  if(IOS && !chosen && !(alt && list.length>1)) return null;
   const main=chosen||list[0]||null;
   if(alt && main && list.length>1){
     /* helst en röst med annat namn, annars en annan kvalitet av samma */
@@ -546,10 +550,10 @@ function openSettings(o={}){
   <div class="ms-chars">${CHARS.map(c=>`<button class="ms-char ${(S.char||"auto")===c.id?"sel":""}" data-c="${c.id}"><span class="ms-ce">${c.e}</span><b>${esc(c.n)}</b>${c.d?`<small>${esc(c.d)}</small>`:""}</button>`).join("")}</div>
   <label class="ms-set" style="margin-top:10px"><span>🎲 Blanda röster<small>Olika karaktärer turas om att berömma dig</small></span><input type="checkbox" class="ms-sw" data-k="mix" ${S.mix?"checked":""}></label>
   <div class="ms-set"><span>🐢 Hastighet</span><select class="ms-sel" data-k="rate">${[[.8,"Långsam"],[1,"Normal"],[1.15,"Snabb"]].map(([v,l])=>`<option value="${v}" ${S.rate==v?"selected":""}>${l}</option>`).join("")}</select></div>
-  <div class="ms-set"><span>🎙️ Grundröst<small>${voices.length} svensk${voices.length===1?"":"a"} röst${voices.length===1?"":"er"} på enheten</small></span><select class="ms-sel" data-k="vname"><option value="">Automatisk</option>${voices.map(v=>`<option value="${esc(vKey(v))}" ${(vKey(v)===S.voiceName||v.name===S.voiceName)?"selected":""}>${esc(vLabel(v))}</option>`).join("")}</select></div>
+  <div class="ms-set"><span>🎙️ Grundröst<small>${voices.length} svensk${voices.length===1?"":"a"} röst${voices.length===1?"":"er"} på enheten</small></span><select class="ms-sel" data-k="vname"><option value="">${IOS?"iPhones valda röst":"Automatisk"}</option>${voices.map(v=>`<option value="${esc(vKey(v))}" ${(vKey(v)===S.voiceName||v.name===S.voiceName)?"selected":""}>${esc(vLabel(v))}</option>`).join("")}</select></div>
   ${synth&&!voices.length?`<p class="ms-tsub">Ingen svensk röst hittades på den här enheten.</p>`:""}
   <details class="ms-rule" style="margin-top:8px"><summary>💡 Fler och bättre röster</summary><ul>
-    <li><b>iPhone/iPad:</b> Inställningar → Hjälpmedel → Talat innehåll → Röster → Svenska. Ladda ner t.ex. Alva (Förbättrad), Klara och Oskar. Obs: Apple låter inte webbappar använda alla nedladdade röster. Premium- och Siri-röster brukar inte synas här.</li>
+    <li><b>iPhone/iPad:</b> Inställningar → Hjälpmedel → Talat innehåll → Röster → Svenska. Ladda ner och <b>markera</b> t.ex. Alva (Förbättrad), Klara eller Oskar. Välj sedan <b>iPhones valda röst</b> här under Grundröst. De nedladdade rösterna syns inte i listan – Apple visar dem inte för webbappar – men oftast använder appen ändå den röst du markerat.</li>
     <li><b>Android:</b> Inställningar → Hjälpmedel → Text till tal → Googles talmotor → Installera röstdata → Svenska. Välj bland flera röster.</li>
     <li><b>Dator:</b> Microsoft Edge har naturliga svenska röster (Sofie, Mattias, Hillevi).</li>
     <li>Ladda om spelet efteråt så dyker rösterna upp under Grundröst.</li></ul></details>

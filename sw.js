@@ -1,6 +1,6 @@
 // Offline-stöd: sparar spelen i telefonen så att de fungerar utan internet.
 // Den här filen skapas av _källa/bygg.ps1 – ändra i _källa/mall-sw.js i stället.
-const CACHE = "mattespel-20261213-2030";
+const CACHE = "mattespel-20261213-2044";
 const FILES = [
   "./",
   "./index.html",
