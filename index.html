@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mattespel</title>
+<meta name="claude:search" content="Startsida för två mattespel på svenska för lågstadiet och mellanstadiet. Välj Monstermumset för årskurs 3 eller Rymdresan för årskurs 5. Två färgglada kort på en ljus bakgrund.">
+<meta name="description" content="Roliga mattespel för åk 3 och åk 5">
+<meta name="theme-color" content="#6a4fd6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="ikoner/ikon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mattespel">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px;
+       font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; background:linear-gradient(135deg,#ffe9c7,#d7e3ff); color:#2a2340;
+       padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  h1{font-size:clamp(30px,8vw,52px); margin:0; text-align:center}
+  .cards{display:flex; gap:18px; flex-wrap:wrap; justify-content:center; width:100%}
+  a.card{display:block; width:min(100%,300px); padding:22px; border-radius:24px; text-decoration:none; color:inherit; text-align:center;
+    background:#fff; box-shadow:0 8px 0 rgba(0,0,0,.12); transition:transform .12s; touch-action:manipulation}
+  a.card:active{transform:translateY(4px)}
+  .e{font-size:64px} .n{font-size:26px; font-weight:bold; margin:4px 0} .d{font-size:16px; opacity:.75}
+  .ak{display:inline-block; margin-top:10px; padding:4px 12px; border-radius:20px; font-weight:bold; color:#fff}
+  .install{max-width:420px; background:rgba(255,255,255,.75); border-radius:16px; padding:12px 16px; font-size:15px; text-align:center; display:none}
+  .install button{margin-top:8px; border:none; border-radius:12px; padding:10px 18px; font:inherit; font-weight:bold; background:#6a4fd6; color:#fff}
+  @media (max-width:600px){ .e{font-size:52px} a.card{padding:16px} }
+</style>
+</head>
+<body>
+  <h1>Välj ditt mattespel!</h1>
+  <div class="cards">
+    <a class="card" href="%C3%A5rskurs%203/monstermumset-ak3.html"><div class="e">👾</div><div class="n">Monstermumset</div><div class="d">Mata monstret med rätt svar</div><span class="ak" style="background:#9b5de5">Åk 3</span></a>
+    <a class="card" href="%C3%A5rskurs%205/rymdresan-ak5.html"><div class="e">🚀</div><div class="n">Rymdresan</div><div class="d">Matteuppdrag genom solsystemet</div><span class="ak" style="background:#2546c9">Åk 5</span></a>
+  </div>
+  <div class="install" id="install"></div>
+<script>
+{
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  const box = document.getElementById("install");
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  if (!standalone && ios) {
+    box.innerHTML = "📲 <b>Lägg till på hemskärmen:</b> tryck på dela-knappen i Safari och välj <b>Lägg till på hemskärmen</b>.";
+    box.style.display = "block";
+  }
+  let prompt;
+  addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); prompt = e;
+    box.innerHTML = "📲 Installera spelen som en app på telefonen.<br><button id='inst'>Installera</button>";
+    box.style.display = "block";
+    document.getElementById("inst").onclick = async () => { prompt.prompt(); await prompt.userChoice; box.style.display = "none"; };
+  });
+}
+</script>
+</body>
+</html>
