@@ -244,7 +244,7 @@ const LS = {
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 };
 const SKEY="mattespel-installningar", STKEY="mattespel-statistik";
-const S=Object.assign({sfx:true, voice:true, rate:1, voiceName:"", autoRead:{}}, LS.get(SKEY,{}));
+const S=Object.assign({sfx:true, voice:true, rate:1, voiceName:"", autoRead:{}, char:"auto", mix:false}, LS.get(SKEY,{}));
 if(!S.autoRead || typeof S.autoRead!=="object") S.autoRead={};
 const saveS=()=>LS.set(SKEY,S);
 const C={ak:0, base:"../", theme:"light", accent:"#6a4fd6", topics:[], rules:{}, onPlay:null, onBack:null, startEl:null};
@@ -316,12 +316,31 @@ const synth=window.speechSynthesis;
 let voices=[];
 function loadVoices(){ if(synth) try{ voices=synth.getVoices().filter(v=>/^sv/i.test(v.lang)); }catch(e){} }
 if(synth){ loadVoices(); if(synth.addEventListener) synth.addEventListener("voiceschanged",loadVoices); else synth.onvoiceschanged=loadVoices; }
-function bestVoice(){
+function rankedVoices(){
   if(!voices.length) loadVoices();
-  const chosen=voices.find(v=>v.name===S.voiceName); if(chosen) return chosen;
-  const score=v=>(/natural|neural|online|premium|enhanced/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(/sofie|alva|klara|hillevi|mattias|oskar/i.test(v.name)?1:0);
-  return voices.slice().sort((a,b)=>score(b)-score(a))[0]||null;
+  const score=v=>(/natural|neural|online|premium|enhanced|förbättrad/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(/sofie|alva|klara|hillevi|mattias|oskar/i.test(v.name)?1:0);
+  return voices.slice().sort((a,b)=>score(b)-score(a));
 }
+function bestVoice(alt){
+  const list=rankedVoices();
+  const chosen=list.find(v=>v.name===S.voiceName);
+  if(alt && list.length>1){ const other=list.filter(v=>v!==chosen); return chosen ? other[0] : list[1]; }
+  return chosen||list[0]||null;
+}
+/* Röstkaraktärer: samma röst med olika tonhöjd (p) och tempo (r). alt = använd en annan svensk röst om enheten har flera. */
+const CHARS=[
+  {id:"auto",   e:"🎮", n:"Spelets egen",  d:"Mumsi i åk 1–3, Rymdpiloten i åk 4–9"},
+  {id:"vanlig", e:"🙂", n:"Berättaren",    p:1,   r:1,    s:"Hej! Nu räknar vi matte tillsammans."},
+  {id:"mumsi",  e:"👾", n:"Mumsi",         p:1.6, r:1.05, s:"Mums! Jag älskar matte. Mata mig med rätt svar!"},
+  {id:"mus",    e:"🐭", n:"Pipmusen",      p:2,   r:1.2,  s:"Pip pip! Tre plus fyra är sju. Ost åt alla!"},
+  {id:"pilot",  e:"👩‍🚀", n:"Rymdpiloten", p:1.1, r:1.08, alt:1, s:"Rymdpiloten här. Kurs mot nästa planet, tio sekunder kvar!"},
+  {id:"robot",  e:"🤖", n:"Roboten",       p:0.4, r:0.85, s:"Bip bop. Beräkning klar. Svaret är fyrtiotvå."},
+  {id:"troll",  e:"🧙", n:"Trollkarlen",   p:0.65,r:0.82, alt:1, s:"Abrakadabra! Med magiska multiplikationen blir sex gånger sju fyrtiotvå."},
+  {id:"bjorn",  e:"🐻", n:"Brumbjörnen",   p:0.15,r:0.75, alt:1, s:"Brum brum. Jag har tio honungsburkar och äter tre. Då är sju kvar."},
+  {id:"spoke",  e:"👻", n:"Spöket",        p:0.9, r:0.6,  s:"Buuu! Vågar du räkna med mig i mörkret?"}
+];
+const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
+function activeChar(){ let c=charById(S.char||"auto"); if(c.id==="auto") c=charById(C.ak&&C.ak<=3?"mumsi":"pilot"); return c; }
 function speakable(h){
   return String(h)
     .replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g," $1 genom $2 ")
@@ -339,9 +358,10 @@ function say(text,o={}){
   try{
     synth.cancel();
     const u=new SpeechSynthesisUtterance(speakable(text)); u.lang="sv-SE";
-    const v=bestVoice(); if(v) u.voice=v;
-    const low=C.ak&&C.ak<=3;
-    u.rate=S.rate*(low?.92:1); u.pitch=o.pitch!=null?o.pitch:(low?1.15:1);
+    let ch=o.char?charById(o.char):activeChar();
+    if(!o.char && !o.force && S.mix) ch=any(CHARS.filter(c=>c.id!=="auto"));
+    const v=bestVoice(ch.alt); if(v) u.voice=v;
+    u.rate=Math.min(2,S.rate*ch.r); u.pitch=ch.p;
     synth.speak(u);
   }catch(e){}
 }
@@ -498,21 +518,36 @@ function openSettings(o={}){
   <label class="ms-set"><span>🔔 Ljudeffekter<small>Pling, fanfarer och smaskljud</small></span><input type="checkbox" class="ms-sw" data-k="sfx" ${S.sfx?"checked":""}></label>
   <label class="ms-set"><span>🗣️ Röst och beröm<small>Spelet pratar och hejar på dig</small></span><input type="checkbox" class="ms-sw" data-k="voice" ${S.voice?"checked":""}></label>
   ${C.ak?`<label class="ms-set"><span>📢 Läs upp frågorna<small>Varje fråga läses upp automatiskt i åk ${C.ak}</small></span><input type="checkbox" class="ms-sw" data-k="auto" ${autoRead()?"checked":""}></label>`:""}
-  <div class="ms-set"><span>🐢 Rösthastighet</span><select class="ms-sel" data-k="rate">${[[.8,"Långsam"],[1,"Normal"],[1.15,"Snabb"]].map(([v,l])=>`<option value="${v}" ${S.rate==v?"selected":""}>${l}</option>`).join("")}</select></div>
-  <div class="ms-set"><span>🎙️ Röst</span><select class="ms-sel" data-k="vname"><option value="">Automatisk</option>${voices.map(v=>`<option value="${esc(v.name)}" ${v.name===S.voiceName?"selected":""}>${esc(v.name)}</option>`).join("")}</select></div>
-  ${synth&&!voices.length?`<p class="ms-tsub">Ingen svensk röst hittades på den här enheten. Lägg till svenska under enhetens inställningar för tal.</p>`:""}
+  <h3>🎭 Vem ska prata? <small style="text-transform:none;letter-spacing:0">(tryck för att lyssna)</small></h3>
+  <div class="ms-chars">${CHARS.map(c=>`<button class="ms-char ${(S.char||"auto")===c.id?"sel":""}" data-c="${c.id}"><span class="ms-ce">${c.e}</span><b>${esc(c.n)}</b>${c.d?`<small>${esc(c.d)}</small>`:""}</button>`).join("")}</div>
+  <label class="ms-set" style="margin-top:10px"><span>🎲 Blanda röster<small>Olika karaktärer turas om att berömma dig</small></span><input type="checkbox" class="ms-sw" data-k="mix" ${S.mix?"checked":""}></label>
+  <div class="ms-set"><span>🐢 Hastighet</span><select class="ms-sel" data-k="rate">${[[.8,"Långsam"],[1,"Normal"],[1.15,"Snabb"]].map(([v,l])=>`<option value="${v}" ${S.rate==v?"selected":""}>${l}</option>`).join("")}</select></div>
+  <div class="ms-set"><span>🎙️ Grundröst<small>${voices.length} svensk${voices.length===1?"":"a"} röst${voices.length===1?"":"er"} på enheten</small></span><select class="ms-sel" data-k="vname"><option value="">Automatisk</option>${voices.map(v=>`<option value="${esc(v.name)}" ${v.name===S.voiceName?"selected":""}>${esc(v.name)}</option>`).join("")}</select></div>
+  ${synth&&!voices.length?`<p class="ms-tsub">Ingen svensk röst hittades på den här enheten.</p>`:""}
+  <details class="ms-rule" style="margin-top:8px"><summary>💡 Fler och bättre röster</summary><ul>
+    <li><b>iPhone/iPad:</b> Inställningar → Hjälpmedel → Talat innehåll → Röster → Svenska. Ladda ner t.ex. Alva (Förbättrad), Klara och Oskar.</li>
+    <li><b>Android:</b> Inställningar → Hjälpmedel → Text till tal → Googles talmotor → Installera röstdata → Svenska. Välj bland flera röster.</li>
+    <li><b>Dator:</b> Microsoft Edge har naturliga svenska röster (Sofie, Mattias, Hillevi).</li>
+    <li>Ladda om spelet efteråt så dyker rösterna upp under Grundröst.</li></ul></details>
   <div class="ms-row"><button class="ms-btn" data-t="sfx">🎵 Testa ljudet</button><button class="ms-btn ghost" data-t="voice">🗣️ Testa rösten</button></div>`;
   const p=openPanel("⚙️ Ljud och röst",h,o);
+  p.addEventListener("click",e=>{
+    const b=e.target.closest("[data-c]"); if(!b) return;
+    S.char=b.dataset.c; saveS();
+    p.querySelectorAll(".ms-char").forEach(x=>x.classList.toggle("sel",x===b));
+    const c=activeChar(); say(c.s,{force:true,char:c.id});
+  });
   p.addEventListener("change",e=>{
     const k=e.target.dataset.k; if(!k) return;
     if(k==="sfx") S.sfx=e.target.checked; else if(k==="voice") S.voice=e.target.checked; else if(k==="auto") S.autoRead[C.ak]=e.target.checked;
+    else if(k==="mix") S.mix=e.target.checked;
     else if(k==="rate") S.rate=parseFloat(e.target.value); else if(k==="vname") S.voiceName=e.target.value;
     saveS(); if(k==="sfx"&&S.sfx) sfx.good(1);
   });
   p.addEventListener("click",e=>{
     const t=e.target.closest("[data-t]"); if(!t) return;
     if(t.dataset.t==="sfx"){ const was=S.sfx; S.sfx=true; sfx.win(); S.sfx=was; }
-    else say("Hej! Nu räknar vi matte tillsammans. Tre plus fyra är sju.",{force:true});
+    else { const c=activeChar(); say(c.s,{force:true,char:c.id}); }
   });
 }
 
@@ -760,6 +795,13 @@ const css=`
 .ms-gsp{flex:none;width:60px}
 .ms-grades select{flex:1;min-width:0;font:inherit;font-weight:bold;font-size:14px;padding:9px 6px;border-radius:12px;border:none;background:var(--ms-navbg);color:var(--ms-ink);box-shadow:0 2px 0 rgba(0,0,0,.12)}
 .ms-rulebtn{border:none;border-radius:999px;padding:6px 12px;margin:4px 0 0 6px;font:inherit;font-size:14px;font-weight:bold;cursor:pointer;background:var(--ms-accent);color:var(--ms-onaccent);vertical-align:middle}
+.ms-chars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ms-char{border:3px solid transparent;border-radius:16px;background:var(--ms-card);color:var(--ms-ink);font:inherit;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.ms-char b{font-size:13px}
+.ms-char small{font-size:10px;color:var(--ms-muted);line-height:1.2}
+.ms-ce{font-size:30px;line-height:1.1}
+.ms-char.sel{border-color:var(--ms-accent)}
+.ms-char:active{transform:scale(.95)}
 .ms-qr{width:min(260px,70vw);margin:4px auto 0;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .ms-qr svg{display:block;width:100%;height:auto}
 .ms-link{background:var(--ms-card);border-radius:12px;padding:10px 12px;text-align:center;font-weight:bold;word-break:break-all;user-select:all;-webkit-user-select:all}
