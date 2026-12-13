@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mattespel</title>
-<meta name="claude:search" content="Startsida för två mattespel på svenska för lågstadiet och mellanstadiet. Välj Monstermumset för årskurs 3 eller Rymdresan för årskurs 5. Två färgglada kort på en ljus bakgrund.">
-<meta name="description" content="Roliga mattespel för åk 3 och åk 5">
+<meta name="claude:search" content="Startsida för mattespel på svenska för årskurs 1 till 9. Välj årskurs och spela Monstermumset, Månresan, Rymdresan, Stjärnjakten, Nebulosan, Svarta hålet eller Galaxresan. Färgglada kort grupperade per stadium.">
+<meta name="description" content="Roliga mattespel för årskurs 1–9">
 <meta name="theme-color" content="#6a4fd6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikoner/ikon-192.png">
@@ -16,27 +16,54 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-  body{margin:0; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px;
-       font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; background:linear-gradient(135deg,#ffe9c7,#d7e3ff); color:#2a2340;
-       padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-  h1{font-size:clamp(30px,8vw,52px); margin:0; text-align:center}
-  .cards{display:flex; gap:18px; flex-wrap:wrap; justify-content:center; width:100%}
-  a.card{display:block; width:min(100%,300px); padding:22px; border-radius:24px; text-decoration:none; color:inherit; text-align:center;
-    background:#fff; box-shadow:0 8px 0 rgba(0,0,0,.12); transition:transform .12s; touch-action:manipulation}
+  body{margin:0; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center; gap:18px;
+       font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; background:linear-gradient(160deg,#ffe9c7,#d7e3ff 55%,#c9c2ff); color:#2a2340;
+       padding:max(20px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+  h1{font-size:clamp(30px,8vw,50px); margin:6px 0 0; text-align:center}
+  .lead{margin:0; font-size:17px; opacity:.8; text-align:center}
+  section{width:100%; max-width:980px}
+  h2{font-size:19px; margin:10px 4px 10px; opacity:.85}
+  .cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px}
+  a.card{display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:20px; text-decoration:none; color:inherit;
+    background:#fff; box-shadow:0 6px 0 rgba(0,0,0,.10); transition:transform .12s; touch-action:manipulation; min-height:84px}
   a.card:active{transform:translateY(4px)}
-  .e{font-size:64px} .n{font-size:26px; font-weight:bold; margin:4px 0} .d{font-size:16px; opacity:.75}
-  .ak{display:inline-block; margin-top:10px; padding:4px 12px; border-radius:20px; font-weight:bold; color:#fff}
-  .install{max-width:420px; background:rgba(255,255,255,.75); border-radius:16px; padding:12px 16px; font-size:15px; text-align:center; display:none}
+  .ak{flex:none; width:54px; height:54px; border-radius:16px; display:grid; place-items:center; color:#fff; font-weight:bold; font-size:15px; line-height:1.05; text-align:center}
+  .ak b{display:block; font-size:24px}
+  .n,.d{display:block}
+  .n{font-size:20px; font-weight:bold} .d{font-size:14px; opacity:.72; margin-top:2px}
+  .e{margin-left:auto; font-size:30px}
+  .install{max-width:440px; background:rgba(255,255,255,.75); border-radius:16px; padding:12px 16px; font-size:15px; text-align:center; display:none}
   .install button{margin-top:8px; border:none; border-radius:12px; padding:10px 18px; font:inherit; font-weight:bold; background:#6a4fd6; color:#fff}
-  @media (max-width:600px){ .e{font-size:52px} a.card{padding:16px} }
+  @media (max-width:600px){ .cards{grid-template-columns:1fr} a.card{min-height:72px; padding:12px 14px} }
 </style>
 </head>
 <body>
   <h1>Välj ditt mattespel!</h1>
-  <div class="cards">
-    <a class="card" href="%C3%A5rskurs%203/monstermumset-ak3.html"><div class="e">👾</div><div class="n">Monstermumset</div><div class="d">Mata monstret med rätt svar</div><span class="ak" style="background:#9b5de5">Åk 3</span></a>
-    <a class="card" href="%C3%A5rskurs%205/rymdresan-ak5.html"><div class="e">🚀</div><div class="n">Rymdresan</div><div class="d">Matteuppdrag genom solsystemet</div><span class="ak" style="background:#2546c9">Åk 5</span></a>
-  </div>
+  <p class="lead">Ett spel för varje årskurs, 1–9</p>
+  <section>
+    <h2>Lågstadiet</h2>
+    <div class="cards">
+      <a class="card" href="%C3%A5rskurs%201/monstermumset-ak1.html"><span class="ak" style="background:#3fbf7f">åk<b>1</b></span><span><span class="n">Monstermumset</span><span class="d">R&#228;kna, plus och minus till 10</span></span><span class="e">🐣</span></a>
+      <a class="card" href="%C3%A5rskurs%202/monstermumset-ak2.html"><span class="ak" style="background:#ff8c42">åk<b>2</b></span><span><span class="n">Monstermumset</span><span class="d">Plus och minus till 20 och 100</span></span><span class="e">🧡</span></a>
+      <a class="card" href="%C3%A5rskurs%203/monstermumset-ak3.html"><span class="ak" style="background:#9b5de5">åk<b>3</b></span><span><span class="n">Monstermumset</span><span class="d">Tal till 1000, g&#229;nger och klockan</span></span><span class="e">👾</span></a>
+    </div>
+  </section>
+  <section>
+    <h2>Mellanstadiet</h2>
+    <div class="cards">
+      <a class="card" href="%C3%A5rskurs%204/manresan-ak4.html"><span class="ak" style="background:#f08a24">åk<b>4</b></span><span><span class="n">M&#229;nresan</span><span class="d">Tabeller, tal till 10 000 och enheter</span></span><span class="e">🌙</span></a>
+      <a class="card" href="%C3%A5rskurs%205/rymdresan-ak5.html"><span class="ak" style="background:#ff5fa2">åk<b>5</b></span><span><span class="n">Rymdresan</span><span class="d">Decimaltal, br&#229;k och procent</span></span><span class="e">🚀</span></a>
+      <a class="card" href="%C3%A5rskurs%206/stjarnjakten-ak6.html"><span class="ak" style="background:#ff8a3d">åk<b>6</b></span><span><span class="n">Stj&#228;rnjakten</span><span class="d">Negativa tal, ekvationer och statistik</span></span><span class="e">🌠</span></a>
+    </div>
+  </section>
+  <section>
+    <h2>Högstadiet</h2>
+    <div class="cards">
+      <a class="card" href="%C3%A5rskurs%207/nebulosan-ak7.html"><span class="ak" style="background:#c548ff">åk<b>7</b></span><span><span class="n">Nebulosan</span><span class="d">Potenser, ekvationer och procentf&#246;r&#228;ndring</span></span><span class="e">🌌</span></a>
+      <a class="card" href="%C3%A5rskurs%208/svartahalet-ak8.html"><span class="ak" style="background:#ff3d7f">åk<b>8</b></span><span><span class="n">Svarta h&#229;let</span><span class="d">Algebra, funktioner och Pythagoras</span></span><span class="e">🕳️</span></a>
+      <a class="card" href="%C3%A5rskurs%209/galaxresan-ak9.html"><span class="ak" style="background:#ff6ad5">åk<b>9</b></span><span><span class="n">Galaxresan</span><span class="d">Andragrad, r&#228;nta och sannolikhet</span></span><span class="e">🛸</span></a>
+    </div>
+  </section>
   <div class="install" id="install"></div>
 <script>
 {

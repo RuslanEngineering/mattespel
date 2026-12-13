@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b1f">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="../ikoner/ikon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mattespel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Nebulosan – matte för åk 7</title>
+<meta name="claude:search" content="Mattespel på svenska för årskurs 7 där eleven navigerar genom nebulosor genom att lösa uppgifter. Negativa tal, potenser och rötter, bråk, procentuell förändring, ekvationer och geometri, plus en blixtomgång.">
+
+<style>
+  :root{ --ink:#eaf2ff; --muted:#9fb3d9; --panel:rgba(20,28,60,.82); --line:rgba(140,170,255,.25);
+         --cyan:#58e0c0; --pink:#c548ff; --green:#4be38b; --red:#ff5c6c; --gold:#ffd25a; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; height:100%}
+  body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; color:var(--ink); background:#070b1f; overflow-x:hidden}
+  #stars{position:fixed; inset:0; z-index:0}
+  .screen{position:relative; z-index:1; display:none; min-height:100vh; min-height:100dvh; padding:18px; flex-direction:column; align-items:center}
+  .screen.active{display:flex}
+  h1{font-size:clamp(34px,7vw,60px); margin:10px 0 0; letter-spacing:2px; text-align:center;
+     background:linear-gradient(90deg,var(--cyan),var(--pink)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .sub{color:var(--muted); font-size:18px; margin:6px 0 18px; text-align:center}
+  .btn{border:none; border-radius:14px; padding:12px 20px; font:inherit; font-size:19px; font-weight:bold; cursor:pointer;
+       color:#071028; background:var(--cyan); box-shadow:0 5px 0 rgba(0,0,0,.35); transition:transform .08s}
+  .btn:active{transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .btn.pink{background:var(--pink); color:#fff}
+  .btn.ghost{background:rgba(255,255,255,.1); color:var(--ink); border:1px solid var(--line)}
+  .row{display:flex; gap:12px; justify-content:center; flex-wrap:wrap}
+
+  .pilot{display:flex; gap:10px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px 14px; margin-bottom:16px; font-size:17px}
+  .rank{color:var(--gold); font-weight:bold}
+
+  .planets{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; width:100%; max-width:980px}
+  .planet{background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:16px; cursor:pointer; display:flex; gap:14px; align-items:center; transition:transform .12s, border-color .12s}
+  .planet:hover{transform:translateY(-3px); border-color:var(--cyan)}
+  .orb{width:64px; height:64px; border-radius:50%; flex:none; box-shadow:inset -10px -10px 0 rgba(0,0,0,.25), 0 0 24px rgba(255,255,255,.12)}
+  .planet .name{font-size:21px; font-weight:bold}
+  .planet .desc{color:var(--muted); font-size:15px; margin:2px 0 4px}
+  .planet .st{font-size:18px; letter-spacing:2px}
+  .planet.storm{border-color:rgba(255,95,162,.6)}
+
+  /* spel */
+  .hud{width:100%; max-width:820px; display:flex; align-items:center; gap:12px; justify-content:space-between; font-size:19px}
+  .hud .lives{font-size:22px; letter-spacing:3px}
+  .hud .combo{color:var(--gold); font-weight:bold; min-width:70px; text-align:right}
+  .track{position:relative; width:100%; max-width:820px; height:56px; margin:10px 0; border-bottom:2px dashed var(--line)}
+  .track .rocket{position:absolute; left:0; bottom:4px; font-size:38px; transition:left .5s cubic-bezier(.3,1.4,.6,1); transform:rotate(45deg)}
+  .track .goal{position:absolute; right:0; bottom:0; width:48px; height:48px; border-radius:50%}
+  .timer{width:100%; max-width:820px; height:10px; background:rgba(255,255,255,.1); border-radius:6px; overflow:hidden; display:none}
+  .timer div{height:100%; background:linear-gradient(90deg,var(--pink),var(--gold)); width:100%}
+  .card{width:100%; max-width:820px; background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:22px; text-align:center; margin-top:8px}
+  .topic{color:var(--muted); font-size:15px; text-transform:uppercase; letter-spacing:2px}
+  .q{font-size:clamp(28px,6vw,48px); font-weight:bold; margin:10px 0; line-height:1.3}
+  .q.text{font-size:clamp(20px,3.6vw,27px); font-weight:normal; line-height:1.45}
+  .frac{display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; margin:0 4px; line-height:1.05}
+  .frac span:first-child{border-bottom:3px solid currentColor; padding:0 4px}
+  .answerbox{display:inline-block; min-width:160px; padding:8px 16px; font-size:34px; font-weight:bold; border-radius:12px;
+             background:rgba(0,0,0,.35); border:2px solid var(--cyan); min-height:58px}
+  .answerbox.bad{border-color:var(--red); animation:shake .35s}
+  .answerbox.good{border-color:var(--green)}
+  @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .keypad{display:grid; grid-template-columns:repeat(4,72px); gap:10px; justify-content:center; margin-top:16px}
+  .key{height:60px; font-size:26px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--ink); font-weight:bold; cursor:pointer; font-family:inherit}
+  .key:active{background:rgba(255,255,255,.2)}
+  .key.ok{background:var(--green); color:#062; grid-row:span 2; height:auto}
+  .choices{display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:16px}
+  .choice{min-width:140px; padding:14px 18px; font-size:28px; font-weight:bold; border-radius:16px; border:2px solid var(--line); background:rgba(255,255,255,.08); color:var(--ink); cursor:pointer; font-family:inherit}
+  .choice:hover{border-color:var(--cyan)}
+  .choice.good{background:var(--green); color:#062}
+  .choice.bad{background:var(--red)}
+  .feedback{min-height:52px; margin-top:12px; font-size:19px}
+  .feedback .ok{color:var(--green); font-weight:bold}
+  .feedback .no{color:var(--red); font-weight:bold}
+  .float{position:fixed; font-size:28px; font-weight:bold; color:var(--gold); pointer-events:none; animation:up 1s ease-out forwards; z-index:9}
+  @keyframes up{to{transform:translateY(-70px); opacity:0}}
+
+  .result{background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:26px; max-width:560px; width:100%; text-align:center}
+  .result .big{font-size:58px; letter-spacing:6px}
+  .result p{font-size:20px}
+  .bigrocket{font-size:90px; margin:10px; animation:launch 1.6s ease-in-out infinite}
+  @keyframes launch{50%{transform:translateY(-16px)}}
+
+  /* Telefon */
+  .screen{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .hud > *{white-space:nowrap}
+  button{touch-action:manipulation}
+  @media (max-width:600px){
+    h1{font-size:34px}
+    .sub{font-size:15px; margin:4px 0 12px}
+    .pilot{flex-wrap:wrap; justify-content:center; gap:4px 14px; font-size:15px; padding:8px 12px; margin-bottom:12px}
+    .planets{grid-template-columns:1fr 1fr; gap:10px}
+    .planet{flex-direction:column; text-align:center; gap:6px; padding:12px 8px; border-radius:16px}
+    .orb{width:46px; height:46px}
+    .planet .name{font-size:17px}
+    .planet .desc{font-size:13px}
+    .planet .st{font-size:15px}
+    .planet.storm{grid-column:1/-1}
+    .hud{font-size:16px; gap:6px}
+    .hud .btn{padding:8px 12px; font-size:16px}
+    .hud .lives{font-size:17px; letter-spacing:1px}
+    .hud .combo{min-width:48px}
+    .track{height:42px; margin:6px 0}
+    .track .rocket{font-size:28px}
+    .track .goal{width:36px; height:36px}
+    .card{padding:12px; border-radius:18px}
+    .q{margin:6px 0}
+    .q.text{font-size:18px}
+    .answerbox{font-size:28px; min-height:50px; padding:6px 12px; min-width:140px}
+    .keypad{grid-template-columns:repeat(4,minmax(0,64px)); gap:8px; margin-top:10px}
+    .key{height:50px; font-size:23px}
+    .choices{gap:8px; margin-top:10px}
+    .choice{min-width:0; flex:1 1 40%; font-size:24px; padding:12px}
+    .feedback{font-size:16px; margin-top:8px; min-height:24px}
+    .result{padding:18px}
+    .result .big{font-size:46px}
+    .bigrocket{font-size:64px}
+  }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<!-- START -->
+<section id="start" class="screen active">
+  <h1>🌌 NEBULOSAN</h1>
+  <div class="sub">Navigera genom färgglada gasmoln!</div>
+  <div class="pilot">
+    <span>👩‍🚀 Pilotgrad: <span class="rank" id="rank"></span></span>
+    <span>⭐ <b id="total"></b></span>
+    <span>☄️ Rekord: <b id="hi"></b></span>
+  </div>
+  <div class="planets" id="planets"></div>
+  <div class="row" style="margin-top:18px">
+    <a class="btn ghost" href="../index.html" style="text-decoration:none">🏠 Alla spel</a>
+    <button class="btn ghost" id="soundBtn" onclick="toggleSound()"></button>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen">
+  <div class="hud">
+    <button class="btn ghost" onclick="toStart()">⟵ Bas</button>
+    <div class="lives" id="lives"></div>
+    <div id="points">0 p</div>
+    <div class="combo" id="combo"></div>
+  </div>
+  <div class="track" id="track"><div class="goal" id="goal"></div><div class="rocket" id="rocket">🚀</div></div>
+  <div class="timer" id="timer"><div id="timerBar"></div></div>
+  <div class="card">
+    <div class="topic" id="topic"></div>
+    <div class="q" id="q"></div>
+    <div id="inputArea"></div>
+    <div class="feedback" id="fb"></div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="result" class="screen">
+  <div class="bigrocket" id="resIcon">🚀</div>
+  <div class="result">
+    <h1 id="resTitle" style="font-size:38px"></h1>
+    <div class="big" id="resStars"></div>
+    <p id="resText"></p>
+    <div class="row">
+      <button class="btn" onclick="startMission(missionIdx)">Försök igen</button>
+      <button class="btn ghost" onclick="toStart()">Till basen</button>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ---------- Hjälpare ---------- */
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[rnd(0,a.length-1)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const r2=n=>Math.round(n*1000)/1000;
+const fmt=n=>String(r2(n)).replace(".",",").replace("-","−");
+const frac=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+
+/* ---------- Uppgifter åk 7 ---------- */
+const alt = (correct, wrongs) => ({ choices: shuffle([...new Set([correct, ...wrongs])].slice(0, 4)), correct });
+const par = n => n < 0 ? `(${fmt(n)})` : fmt(n);
+const X = `<i>x</i>`;
+const nz = (a,b) => { let v=rnd(a,b); while(v===0) v=rnd(a,b); return v; };
+// Förkortat bråk som HTML (heltal om nämnaren blir 1)
+const fr = (n,d) => { if(d<0){n=-n;d=-d;} const g=gcd(Math.abs(n),d)||1; n/=g; d/=g; return d===1 ? fmt(n) : (n<0?"−":"")+frac(Math.abs(n),d); };
+
+const GEN = {
+  tal(){
+    const t=rnd(0,3);
+    if(t===0){ const a=nz(-9,9), b=rnd(-9,-1); return {q:`${fmt(a)} · ${par(b)}`, answer:a*b, explain:`Lika tecken ger plus, olika tecken ger minus: ${fmt(a*b)}`}; }
+    if(t===1){ const b=nz(-9,9), q=nz(-9,9), a=b*q; return {q:`${fmt(a)} / ${par(b)}`, answer:q, explain:`${par(q)}·${par(b)} = ${fmt(a)}, alltså ${fmt(q)}`}; }
+    if(t===2){ const a=rnd(-10,10), b=nz(-6,6), c=nz(-6,6); return {q:`${fmt(a)} + ${par(b)} · ${par(c)}`, answer:a+b*c, explain:`Multiplikation först: ${par(b)}·${par(c)} = ${fmt(b*c)}. Sedan ${fmt(a)} + ${par(b*c)} = ${fmt(a+b*c)}`}; }
+    const a=nz(-9,9), b=nz(-9,9), c=rnd(2,5);
+    return {q:`${c} · (${fmt(a)} − ${par(b)})`, answer:c*(a-b), explain:`Parentesen först: ${fmt(a)} − ${par(b)} = ${fmt(a-b)}. Sedan ${c}·${par(a-b)} = ${fmt(c*(a-b))}`};
+  },
+  pot(){
+    const t=rnd(0,4);
+    if(t===0){ const a=rnd(2,5), n=rnd(2,a<4?4:3); return {q:`${a}<sup>${n}</sup>`, answer:a**n, explain:`${Array(n).fill(a).join("·")} = ${a**n}`}; }
+    if(t===1){ const n=rnd(2,6); return {q:`10<sup>${n}</sup>`, answer:10**n, explain:`En etta följd av ${n} nollor: ${10**n}`}; }
+    if(t===2){ const r=rnd(2,15); return {q:`√${r*r}`, answer:r, explain:`${r}·${r} = ${r*r}, så √${r*r} = ${r}`}; }
+    if(t===3){ const a=rnd(2,5), n=pick([2,3]); return {q:`(−${a})<sup>${n}</sup>`, answer:(-a)**n, explain:`${Array(n).fill(`(−${a})`).join("·")} = ${fmt((-a)**n)}. ${n===2?"Jämn exponent ger plus.":"Udda exponent ger minus."}`}; }
+    const a=rnd(2,9), b=rnd(2,6); return {q:`${a}<sup>2</sup> + ${b}<sup>2</sup>`, answer:a*a+b*b, explain:`${a*a} + ${b*b} = ${a*a+b*b}`};
+  },
+  frac(){
+    const t=rnd(0,2);
+    if(t===0){ const a=rnd(1,5), b=rnd(a+1,8), c=rnd(1,5), d=rnd(c+1,8);
+      const ok=fr(a*c,b*d); const wr=[fr(a+c,b+d), fr(a*d,b*c), fr(a*c+1,b*d)].filter(w=>w!==ok);
+      return {q:`${frac(a,b)} · ${frac(c,d)}`, ...alt(ok, wr), explain:`Täljare gånger täljare, nämnare gånger nämnare: ${a*c}/${b*d}${gcd(a*c,b*d)>1?`, förkortat ${a*c/gcd(a*c,b*d)}/${b*d/gcd(a*c,b*d)}`:""}`}; }
+    if(t===1){ const a=rnd(1,5), b=rnd(a+1,8), c=rnd(1,5), d=rnd(c+1,8);
+      const ok=fr(a*d,b*c); const wr=[fr(a*c,b*d), fr(b*c,a*d), fr(a*d+1,b*c)].filter(w=>w!==ok);
+      return {q:`${frac(a,b)} / ${frac(c,d)}`, ...alt(ok, wr), explain:`Dela med ett bråk = multiplicera med det inverterade: ${a}/${b} · ${d}/${c} = ${a*d}/${b*c}`}; }
+    const pairs=[[2,3],[3,4],[2,5],[3,5],[4,5],[2,7]]; const [d1,d2]=pick(pairs), L=d1*d2, a=rnd(1,d1-1), b=rnd(1,d2-1);
+    return {q:`${frac(a,d1)} + ${frac(b,d2)} = ${frac("?",L)}`, answer:a*d2+b*d1, explain:`Gemensam nämnare ${L}: ${a*d2}/${L} + ${b*d1}/${L} = ${a*d2+b*d1}/${L}`};
+  },
+  pct(){
+    const t=rnd(0,3);
+    if(t===0){ const p=pick([5,10,15,20,25,30,40,50]), price=rnd(2,25)*20, up=Math.random()<.5;
+      return {q:`Ett pris på ${price} kr ${up?"höjs":"sänks"} med ${p} %. Vad blir det nya priset (kr)?`, text:true, answer:price*(100+(up?p:-p))/100, explain:`Förändringsfaktor ${fmt((100+(up?p:-p))/100)}: ${price}·${fmt((100+(up?p:-p))/100)} = ${fmt(price*(100+(up?p:-p))/100)} kr`}; }
+    if(t===1){ const p=rnd(1,19)*5, up=Math.random()<.5;
+      return {q:`Vilken förändringsfaktor motsvarar en ${up?"ökning":"minskning"} med ${p} %?`, text:true, answer:(100+(up?p:-p))/100, explain:`${up?"Ökning":"Minskning"}: 1 ${up?"+":"−"} ${fmt(p/100)} = ${fmt((100+(up?p:-p))/100)}`}; }
+    if(t===2){ const from=pick([20,40,50,80,100,200]), p=pick([10,25,50,75,100]), to=from*(100+p)/100;
+      return {q:`Ett antal ökar från ${from} till ${to}. Hur många procent är ökningen?`, text:true, answer:p, explain:`Ökningen är ${to-from}. ${to-from}/${from} = ${fmt((to-from)/from)} = ${p} %`}; }
+    const a=rnd(10,40), b=a+rnd(1,15);
+    return {q:`Räntan höjs från ${a} % till ${b} %. Hur många procentenheter är höjningen?`, text:true, answer:b-a, explain:`Skillnaden mellan två procentsatser mäts i procentenheter: ${b} − ${a} = ${b-a}`};
+  },
+  ekv(){
+    const t=rnd(0,2), x=nz(-9,12);
+    if(t===0){ const a=rnd(2,7), b=nz(-15,15); return {q:`${a}${X} ${b<0?"−":"+"} ${Math.abs(b)} = ${fmt(a*x+b)}`, answer:x, explain:`${b<0?"Addera":"Subtrahera"} ${Math.abs(b)}: ${a}${X} = ${fmt(a*x)}. Dela med ${a}: ${X} = ${fmt(x)}`}; }
+    if(t===1){ const a=rnd(2,5), b=nz(-6,6); return {q:`${a}(${X} ${b<0?"−":"+"} ${Math.abs(b)}) = ${fmt(a*(x+b))}`, answer:x, explain:`Dela med ${a}: ${X} ${b<0?"−":"+"} ${Math.abs(b)} = ${fmt(x+b)}, så ${X} = ${fmt(x)}`}; }
+    const a=rnd(3,8), c=rnd(1,a-1), b=rnd(-10,10), d=(a-c)*x+b;
+    return {q:`${a}${X} ${b<0?"−":"+"} ${Math.abs(b)} = ${c===1?"":c}${X} ${d<0?"−":"+"} ${Math.abs(d)}`, answer:x, explain:`Samla ${X} på ena sidan: ${a-c===1?"":a-c}${X} = ${fmt(d-b)}, så ${X} = ${fmt(x)}`};
+  },
+  geo(){
+    const t=rnd(0,4);
+    if(t===0){ const d=rnd(2,20); return {q:`En cirkel har diametern ${d} cm. Vad är omkretsen? Använd π ≈ 3,14.`, text:true, answer:r2(3.14*d), explain:`Omkrets = π · d = 3,14 · ${d} = ${fmt(3.14*d)} cm`}; }
+    if(t===1){ const r=rnd(1,10); return {q:`En cirkel har radien ${r} cm. Vad är arean (cm²)? Använd π ≈ 3,14.`, text:true, answer:r2(3.14*r*r), explain:`Area = π · r² = 3,14 · ${r*r} = ${fmt(3.14*r*r)} cm²`}; }
+    if(t===2){ const v=rnd(20,160); return {q:`Två vinklar bildar tillsammans en rak vinkel. Den ena är ${v}°. Hur stor är den andra (°)?`, text:true, answer:180-v, explain:`En rak vinkel är 180°: 180 − ${v} = ${180-v}°`}; }
+    if(t===3){ const a=rnd(60,120), b=rnd(60,120), c=rnd(40,200-Math.max(0,a+b-160)); const d=360-a-b-c; if(d<20||d>200) return GEN.geo();
+      return {q:`En fyrhörning har vinklarna ${a}°, ${b}° och ${c}°. Hur stor är den fjärde vinkeln (°)?`, text:true, answer:d, explain:`Vinkelsumman i en fyrhörning är 360°: 360 − ${a} − ${b} − ${c} = ${d}°`}; }
+    const s=pick([[100,"m"],[1000,"m"],[100000,"km"]]), cm=rnd(2,9), real=cm*s[0]/(s[1]==="m"?100:100000);
+    return {q:`En karta har skalan 1:${String(s[0]).replace(/\B(?=(\d{3})+(?!\d))/g," ")}. Hur långt är ${cm} cm på kartan i verkligheten (${s[1]})?`, text:true, answer:real, explain:`${cm} cm · ${s[0]} = ${cm*s[0]} cm = ${fmt(real)} ${s[1]}`};
+  }
+};
+const ALL = Object.keys(GEN);
+const TOPICS = {tal:"Negativa tal", pot:"Potenser och rötter", frac:"Bråk", pct:"Procent", ekv:"Ekvationer", geo:"Geometri"};
+
+const MISSIONS = [
+  {id:"tal7",  name:"Krabbnebulosan", desc:"Negativa tal och räkneordning", color:"radial-gradient(circle at 30% 30%,#ffd1a8,#d9542b)", gens:["tal"]},
+  {id:"pot7",  name:"Ringnebulosan", desc:"Potenser och rötter", color:"radial-gradient(circle at 50% 50%,#1b1035 30%,#58e0c0 45%,#c548ff 70%)", gens:["pot"]},
+  {id:"frac7", name:"Örnnebulosan", desc:"Bråk – alla räknesätt", color:"radial-gradient(circle at 30% 30%,#ffe7b0,#9b6a2a)", gens:["frac"]},
+  {id:"pct7",  name:"Hästhuvudnebulosan", desc:"Procentuell förändring", color:"radial-gradient(circle at 30% 30%,#ffb3c7,#7a1f45)", gens:["pct"]},
+  {id:"ekv7",  name:"Katteögat", desc:"Ekvationer", color:"radial-gradient(circle at 50% 50%,#9fffe0 10%,#2b7bd6 45%,#1a1640 80%)", gens:["ekv"]},
+  {id:"geo7",  name:"Lagunnebulosan", desc:"Cirklar, vinklar och skala", color:"radial-gradient(circle at 30% 30%,#ffc2e8,#4b2fa6)", gens:["geo"]},
+  {id:"storm", name:"Gammablixten", desc:"60 sekunder – blandat! Hur många poäng?", color:"radial-gradient(circle at 30% 30%,#fff,#7dfcff 40%,#3a2cff)", gens:ALL, storm:true},
+];
+const WIN = m => `Genom ${m.name}!`;
+
+const RANKS=[[0,"Kadett"],[4,"Pilot"],[8,"Kapten"],[12,"Major"],[15,"Kommendör"],[18,"Rymdamiral"]];
+
+/* ---------- Spara ---------- */
+let save={stars:{},hi:0,sound:true};
+try{ Object.assign(save, JSON.parse(localStorage.getItem("nebulosan7")||"{}")); }catch(e){}
+const persist=()=>{ try{ localStorage.setItem("nebulosan7",JSON.stringify(save)); }catch(e){} };
+const total=()=>Object.values(save.stars).reduce((a,b)=>a+b,0);
+
+/* ---------- Ljud ---------- */
+let ac;
+function tone(fs,d=.09,type="triangle"){ if(!save.sound) return; try{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*d;
+    o.type=type;o.frequency.value=f;o.connect(g);g.connect(ac.destination);
+    g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d*1.8);o.start(t);o.stop(t+d*2);});
+}catch(e){} }
+function toggleSound(){ save.sound=!save.sound; persist(); renderStart(); }
+
+/* ---------- Skärmar ---------- */
+function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id)); }
+let session=0;
+function toStart(){ session++; clearInterval(timerId); show("start"); renderStart(); }
+function renderStart(){
+  document.getElementById("total").textContent=`${total()} / ${(MISSIONS.length-1)*3}`;
+  document.getElementById("hi").textContent=save.hi;
+  document.getElementById("rank").textContent=RANKS.filter(r=>total()>=r[0]).pop()[1];
+  document.getElementById("soundBtn").textContent=save.sound?"🔊 Ljud på":"🔇 Ljud av";
+  const box=document.getElementById("planets"); box.innerHTML="";
+  MISSIONS.forEach((m,i)=>{
+    const s=save.stars[m.id]||0, el=document.createElement("div");
+    el.className="planet"+(m.storm?" storm":"");
+    el.innerHTML=`<div class="orb" style="background:${m.color}"></div><div><div class="name">${m.name}</div><div class="desc">${m.desc}</div>
+      <div class="st">${m.storm?`☄️ Rekord: ${save.hi} p`:"⭐".repeat(s)+"☆".repeat(3-s)}</div></div>`;
+    el.onclick=()=>startMission(i); box.appendChild(el);
+  });
+}
+
+/* ---------- Spelmotor ---------- */
+const PER_MISSION=10, STORM_TIME=60;
+let missionIdx=0, mission, lives, done, points, combo, cur, input="", busy=false, timerId, timeLeft;
+
+function startMission(i){
+  session++; missionIdx=i; mission=MISSIONS[i]; lives=3; done=0; points=0; combo=0;
+  document.getElementById("goal").style.background=mission.color;
+  document.getElementById("track").style.display=mission.storm?"none":"block";
+  document.getElementById("timer").style.display=mission.storm?"block":"none";
+  show("game"); updateHud(); nextQ();
+  clearInterval(timerId);
+  if(mission.storm){
+    timeLeft=STORM_TIME;
+    timerId=setInterval(()=>{ timeLeft-=.1;
+      document.getElementById("timerBar").style.width=Math.max(0,timeLeft/STORM_TIME*100)+"%";
+      if(timeLeft<=0){ clearInterval(timerId); endMission(true); } },100);
+  }
+}
+function updateHud(){
+  document.getElementById("lives").textContent=mission.storm?"☄️":"🛡️".repeat(lives)+"▫️".repeat(3-lives);
+  document.getElementById("points").textContent=points+" p";
+  document.getElementById("combo").textContent=combo>=2?`🔥 x${Math.min(combo,5)}`:"";
+  document.getElementById("rocket").style.left=`calc(${done/PER_MISSION*100}% - ${done/PER_MISSION*50}px)`;
+}
+function nextQ(){
+  busy=false; input="";
+  const g=pick(mission.gens); cur=GEN[g]();
+  document.getElementById("topic").textContent=TOPICS[g];
+  const q=document.getElementById("q"); q.innerHTML=cur.q; q.className="q"+(cur.text?" text":"");
+  document.getElementById("fb").innerHTML="";
+  const area=document.getElementById("inputArea"); area.innerHTML="";
+  if(cur.choices){
+    const c=document.createElement("div"); c.className="choices";
+    cur.choices.forEach(ch=>{ const b=document.createElement("button"); b.className="choice"; b.innerHTML=ch;
+      b.onclick=()=>check(ch,b); c.appendChild(b); });
+    area.appendChild(c);
+  } else {
+    area.innerHTML=`<div class="answerbox" id="ab">&nbsp;</div><div class="keypad">
+      ${["7","8","9","⌫","4","5","6","OK","1","2","3","−","0",","].map(k=>`<button class="key${k==="OK"?" ok":""}" data-k="${k}">${k}</button>`).join("")}</div>`;
+    area.querySelectorAll(".key").forEach(b=>b.onclick=()=>press(b.dataset.k));
+  }
+}
+function press(k){
+  if(busy||cur.choices) return;
+  if(k==="OK") return submit();
+  if(k==="⌫") input=input.slice(0,-1);
+  else if(k==="−"){ input = input.startsWith("−") ? input.slice(1) : "−"+input; }
+  else if(k===","){ if(!input.includes(",")) input+= (input===""||input==="−")?"0,":","; }
+  else if(input.replace(/[−,]/g,"").length<7) input+=k;
+  const ab=document.getElementById("ab"); ab.textContent=input||" "; ab.className="answerbox";
+}
+function submit(){
+  if(!input || input==="−") return;
+  const val=parseFloat(input.replace("−","-").replace(",","."));
+  check(val,document.getElementById("ab"));
+}
+function check(val,el){
+  if(busy) return; busy=true;
+  const ok = cur.choices ? val===cur.correct : Math.abs(val-cur.answer)<1e-6;
+  const fb=document.getElementById("fb");
+  if(ok){
+    combo++; done++;
+    const gain=10*Math.min(combo,5); points+=gain;
+    el.classList.add("good"); tone(combo>=3?[660,880,1175]:[660,880]);
+    floatText(`+${gain}`, el);
+    fb.innerHTML=`<span class="ok">${pick(["Rätt!","Snyggt!","Perfekt!","Klockrent!","Toppen!"])}</span>`;
+  } else {
+    combo=0; if(!mission.storm) lives--;
+    el.classList.add("bad"); tone([200,150],.14,"sawtooth");
+    if(cur.choices) document.querySelectorAll(".choice").forEach(b=>{ if(b.innerHTML===cur.correct) b.classList.add("good"); });
+    const right = cur.choices ? cur.correct : fmt(cur.answer);
+    fb.innerHTML=`<span class="no">Inte riktigt.</span> Rätt svar: <b>${right}</b><br><span style="color:var(--muted)">💡 ${cur.explain}</span>`;
+  }
+  updateHud();
+  const wait = ok ? (mission.storm?450:900) : (mission.storm?1800:3200);
+  const my=session;
+  setTimeout(()=>{
+    if(my!==session) return;
+    if(mission.storm){ if(timeLeft>0) nextQ(); return; }
+    if(lives<=0) return endMission(false);
+    if(done>=PER_MISSION) return endMission(true);
+    nextQ();
+  }, wait);
+}
+function endMission(success){
+  clearInterval(timerId);
+  const title=document.getElementById("resTitle"), st=document.getElementById("resStars"), txt=document.getElementById("resText"), icon=document.getElementById("resIcon");
+  if(mission.storm){
+    const rec=points>save.hi; if(rec){ save.hi=points; persist(); }
+    icon.textContent="☄️"; title.textContent=rec?"NYTT REKORD!":"Stormen är över!";
+    st.textContent=""; txt.innerHTML=`Du fick <b>${points} poäng</b>.<br>Rekord: ${save.hi} p`;
+    tone([523,659,784,1046],.12);
+  } else if(success){
+    const before=RANKS.filter(r=>total()>=r[0]).pop()[1];
+    save.stars[mission.id]=Math.max(save.stars[mission.id]||0,lives); persist();
+    const after=RANKS.filter(r=>total()>=r[0]).pop()[1];
+    icon.textContent="🪐"; title.textContent=(typeof WIN==="function")?WIN(mission):`Landat på ${mission.name}!`;
+    st.textContent="⭐".repeat(lives)+"☆".repeat(3-lives);
+    txt.innerHTML=`${points} poäng · ${3-lives} fel`+(after!==before?`<br>🎖️ Befordrad till <b>${after}</b>!`:"")+(lives<3?`<br>Klara uppdraget utan fel för 3 stjärnor.`:"");
+    tone([523,659,784,1046,784,1046],.12);
+  } else {
+    icon.textContent="🛸"; title.textContent="Sköldarna tog slut!";
+    st.textContent=""; txt.innerHTML=`Du klarade ${done} av ${PER_MISSION} uppgifter. Läs tipsen och försök igen – du fixar det!`;
+    tone([300,250,200],.18,"sawtooth");
+  }
+  show("result");
+}
+function floatText(t,el){
+  const r=el.getBoundingClientRect(), f=document.createElement("div");
+  f.className="float"; f.textContent=t; f.style.left=(r.left+r.width/2-20)+"px"; f.style.top=(r.top-10)+"px";
+  document.body.appendChild(f); setTimeout(()=>f.remove(),1000);
+}
+document.addEventListener("keydown",e=>{
+  if(!document.getElementById("game").classList.contains("active")||!cur) return;
+  if(cur.choices){ const n=parseInt(e.key); const bs=document.querySelectorAll(".choice"); if(n>=1&&n<=bs.length) bs[n-1].click(); return; }
+  if(/^[0-9]$/.test(e.key)) press(e.key);
+  else if(e.key===","||e.key===".") press(",");
+  else if(e.key==="-") press("−");
+  else if(e.key==="Backspace") press("⌫");
+  else if(e.key==="Enter") press("OK");
+});
+
+/* ---------- Stjärnhimmel ---------- */
+const cv=document.getElementById("stars"), cx=cv.getContext("2d"); let pts=[];
+function resize(){ cv.width=innerWidth; cv.height=innerHeight;
+  pts=Array.from({length:Math.floor(innerWidth*innerHeight/5000)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,z:Math.random()*1.6+.3})); }
+function draw(){ cx.clearRect(0,0,cv.width,cv.height);
+  pts.forEach(p=>{ p.x-=p.z*.35; if(p.x<0){p.x=cv.width;p.y=Math.random()*cv.height;}
+    cx.fillStyle=`rgba(255,255,255,${.25+p.z*.4})`; cx.fillRect(p.x,p.y,p.z,p.z); });
+  requestAnimationFrame(draw); }
+addEventListener("resize",resize); resize(); draw();
+
+renderStart();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("../sw.js").catch(()=>{});
+</script>
+</body>
+</html>

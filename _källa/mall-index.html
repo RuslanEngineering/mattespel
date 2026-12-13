@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mattespel</title>
+<meta name="claude:search" content="Startsida för mattespel på svenska för årskurs 1 till 9. Välj årskurs och spela Monstermumset, Månresan, Rymdresan, Stjärnjakten, Nebulosan, Svarta hålet eller Galaxresan. Färgglada kort grupperade per stadium.">
+<meta name="description" content="Roliga mattespel för årskurs 1–9">
+<meta name="theme-color" content="#6a4fd6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="ikoner/ikon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mattespel">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center; gap:18px;
+       font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; background:linear-gradient(160deg,#ffe9c7,#d7e3ff 55%,#c9c2ff); color:#2a2340;
+       padding:max(20px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+  h1{font-size:clamp(30px,8vw,50px); margin:6px 0 0; text-align:center}
+  .lead{margin:0; font-size:17px; opacity:.8; text-align:center}
+  section{width:100%; max-width:980px}
+  h2{font-size:19px; margin:10px 4px 10px; opacity:.85}
+  .cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px}
+  a.card{display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:20px; text-decoration:none; color:inherit;
+    background:#fff; box-shadow:0 6px 0 rgba(0,0,0,.10); transition:transform .12s; touch-action:manipulation; min-height:84px}
+  a.card:active{transform:translateY(4px)}
+  .ak{flex:none; width:54px; height:54px; border-radius:16px; display:grid; place-items:center; color:#fff; font-weight:bold; font-size:15px; line-height:1.05; text-align:center}
+  .ak b{display:block; font-size:24px}
+  .n,.d{display:block}
+  .n{font-size:20px; font-weight:bold} .d{font-size:14px; opacity:.72; margin-top:2px}
+  .e{margin-left:auto; font-size:30px}
+  .install{max-width:440px; background:rgba(255,255,255,.75); border-radius:16px; padding:12px 16px; font-size:15px; text-align:center; display:none}
+  .install button{margin-top:8px; border:none; border-radius:12px; padding:10px 18px; font:inherit; font-weight:bold; background:#6a4fd6; color:#fff}
+  @media (max-width:600px){ .cards{grid-template-columns:1fr} a.card{min-height:72px; padding:12px 14px} }
+</style>
+</head>
+<body>
+  <h1>Välj ditt mattespel!</h1>
+  <p class="lead">Ett spel för varje årskurs, 1–9</p>
+@@KORT@@
+  <div class="install" id="install"></div>
+<script>
+{
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  const box = document.getElementById("install");
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  if (!standalone && ios) {
+    box.innerHTML = "📲 <b>Lägg till på hemskärmen:</b> tryck på dela-knappen i Safari och välj <b>Lägg till på hemskärmen</b>.";
+    box.style.display = "block";
+  }
+  let prompt;
+  addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); prompt = e;
+    box.innerHTML = "📲 Installera spelen som en app på telefonen.<br><button id='inst'>Installera</button>";
+    box.style.display = "block";
+    document.getElementById("inst").onclick = async () => { prompt.prompt(); await prompt.userChoice; box.style.display = "none"; };
+  });
+}
+</script>
+</body>
+</html>

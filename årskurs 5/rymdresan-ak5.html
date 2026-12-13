@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Mattespel">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Rymdresan – matte för åk 5</title>
-<meta name="claude:search" content="Mattespel på svenska för årskurs 5 där eleven flyger en raket mellan planeter genom att lösa uppgifter. Multiplikation, division, decimaltal, bråk, procent och textuppgifter, plus en 60-sekunders blixtomgång. Mörk rymdmiljö med stjärnhimmel, sköldar och poängbonus.">
+<meta name="claude:search" content="Mattespel på svenska för årskurs 5 där eleven flyger en raket mellan planeter genom att lösa uppgifter. Multiplikation, division, decimaltal, bråk, procent och textuppgifter, plus en 60-sekunders blixtomgång.">
 
 <style>
   :root{ --ink:#eaf2ff; --muted:#9fb3d9; --panel:rgba(20,28,60,.82); --line:rgba(140,170,255,.25);
@@ -261,6 +261,8 @@ const MISSIONS = [
   {id:"word", name:"Neptunus",  desc:"Textuppgifter & problemlösning", color:"radial-gradient(circle at 30% 30%,#8fd3ff,#2546c9)", gens:["word"]},
   {id:"storm",name:"Kometstormen", desc:"60 sekunder – blandat! Hur många poäng?", color:"radial-gradient(circle at 30% 30%,#fff,#ff5fa2 45%,#5b1fd1)", gens:ALL, storm:true},
 ];
+const TOPICS = {mult:"Multiplikation", div:"Division", dec:"Decimaltal", frac:"Bråk", pct:"Procent", word:"Problemlösning"};
+
 const RANKS=[[0,"Kadett"],[4,"Pilot"],[8,"Kapten"],[12,"Major"],[15,"Kommendör"],[18,"Rymdamiral"]];
 
 /* ---------- Spara ---------- */
@@ -325,7 +327,7 @@ function updateHud(){
 function nextQ(){
   busy=false; input="";
   const g=pick(mission.gens); cur=GEN[g]();
-  document.getElementById("topic").textContent={mult:"Multiplikation",div:"Division",dec:"Decimaltal",frac:"Bråk",pct:"Procent",word:"Problemlösning"}[g];
+  document.getElementById("topic").textContent=TOPICS[g];
   const q=document.getElementById("q"); q.innerHTML=cur.q; q.className="q"+(cur.text?" text":"");
   document.getElementById("fb").innerHTML="";
   const area=document.getElementById("inputArea"); area.innerHTML="";
@@ -394,7 +396,7 @@ function endMission(success){
     const before=RANKS.filter(r=>total()>=r[0]).pop()[1];
     save.stars[mission.id]=Math.max(save.stars[mission.id]||0,lives); persist();
     const after=RANKS.filter(r=>total()>=r[0]).pop()[1];
-    icon.textContent="🪐"; title.textContent=`Landat på ${mission.name}!`;
+    icon.textContent="🪐"; title.textContent=(typeof WIN==="function")?WIN(mission):`Landat på ${mission.name}!`;
     st.textContent="⭐".repeat(lives)+"☆".repeat(3-lives);
     txt.innerHTML=`${points} poäng · ${3-lives} fel`+(after!==before?`<br>🎖️ Befordrad till <b>${after}</b>!`:"")+(lives<3?`<br>Klara uppdraget utan fel för 3 stjärnor.`:"");
     tone([523,659,784,1046,784,1046],.12);

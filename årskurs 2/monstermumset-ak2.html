@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffd9e8">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="../ikoner/ikon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mattespel">
+<title>Monstermumset – matte för åk 2</title>
+<meta name="claude:search" content="Mattespel på svenska för årskurs 2 där barnet matar ett orange monster genom att välja rätt svar. Plus och minus till 20 och 100, jämföra tal, 2:ans, 5:ans och 10:ans tabell och klockan. Frågorna kan läsas upp.">
+
+<style>
+  :root{
+    --bg1:#fff4d6; --bg2:#ffd9e8; --ink:#3b2a4a; --card:#ffffff;
+    --green:#3fbf7f; --red:#ff6b6b; --blue:#4d9de0; --yellow:#ffc93c; --purple:#ff8c42;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Comic Sans MS","Chalkboard SE","Segoe UI Rounded","Segoe UI",system-ui,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    min-height:100vh; overflow-x:hidden; user-select:none;
+  }
+  .screen{display:none; min-height:100vh; min-height:100dvh; padding:16px; flex-direction:column; align-items:center}
+  .screen.active{display:flex}
+  h1{font-size:clamp(32px,7vw,56px); margin:8px 0 0; text-align:center; letter-spacing:1px}
+  h1 span{color:var(--purple)}
+  .sub{font-size:20px; margin:4px 0 16px; text-align:center}
+  .btn{
+    border:none; border-radius:20px; padding:14px 22px; font:inherit; font-size:22px; font-weight:bold;
+    cursor:pointer; color:#fff; background:var(--blue); box-shadow:0 6px 0 rgba(0,0,0,.18);
+    transition:transform .08s;
+  }
+  .btn:active{transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.18)}
+  .btn.small{font-size:18px; padding:10px 16px; border-radius:14px}
+  .btn.ghost{background:#fff; color:var(--ink)}
+
+  /* Monster */
+  .monster{position:relative; width:180px; height:180px; margin:8px auto; transition:transform .2s}
+  .monster .body{
+    position:absolute; inset:20px 10px 0 10px; border-radius:50% 50% 42% 42%;
+    background:radial-gradient(circle at 35% 30%, #ffc9a0, var(--purple) 70%);
+    box-shadow:inset -10px -14px 0 rgba(0,0,0,.12);
+  }
+  .monster .horn{position:absolute; top:4px; width:26px; height:40px; background:#ffd166; border-radius:50% 50% 10% 10%}
+  .monster .horn.l{left:40px; transform:rotate(-18deg)} .monster .horn.r{right:40px; transform:rotate(18deg)}
+  .monster .eye{position:absolute; top:52px; width:40px; height:44px; background:#fff; border-radius:50%}
+  .monster .eye.l{left:42px} .monster .eye.r{right:42px}
+  .monster .eye::after{content:""; position:absolute; width:18px; height:20px; background:#2b1d36; border-radius:50%; left:12px; top:14px; transition:all .2s}
+  .monster.look-up .eye::after{top:6px}
+  .monster .mouth{
+    position:absolute; left:50%; top:112px; width:70px; height:30px; transform:translateX(-50%);
+    background:#5a1a3a; border-radius:0 0 40px 40px; overflow:hidden; transition:all .15s;
+  }
+  .monster .mouth::before{content:""; position:absolute; left:10px; top:0; width:12px; height:10px; background:#fff; border-radius:0 0 4px 4px}
+  .monster .mouth::after{content:""; position:absolute; right:10px; top:0; width:12px; height:10px; background:#fff; border-radius:0 0 4px 4px}
+  .monster.open .mouth{height:52px; width:84px; border-radius:20px 20px 46px 46px}
+  .monster.chew{animation:chew .5s ease 2}
+  .monster.no{animation:shake .45s ease}
+  .monster.happy{animation:jump .6s ease}
+  .monster .hat{position:absolute; left:50%; transform:translateX(-50%); top:-26px; font-size:46px; line-height:1}
+  @keyframes chew{0%,100%{transform:scale(1)}50%{transform:scale(1.08,.92)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-12px)}75%{transform:translateX(12px)}}
+  @keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-30px) rotate(-5deg)}}
+
+  /* Worlds */
+  .worlds{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; width:100%; max-width:900px}
+  .world{
+    background:var(--card); border-radius:24px; padding:16px; cursor:pointer; text-align:center;
+    box-shadow:0 6px 0 rgba(0,0,0,.1); border:4px solid transparent; transition:transform .1s;
+  }
+  .world:hover{transform:translateY(-3px); border-color:var(--yellow)}
+  .world .icon{font-size:48px}
+  .world .name{font-size:22px; font-weight:bold; margin:4px 0}
+  .world .desc{font-size:16px; opacity:.8}
+  .world .stars{font-size:22px; margin-top:6px; letter-spacing:2px}
+
+  .totals{background:#fff; border-radius:16px; padding:8px 16px; font-size:20px; margin-bottom:10px; box-shadow:0 4px 0 rgba(0,0,0,.08)}
+
+  /* Game */
+  .topbar{width:100%; max-width:800px; display:flex; justify-content:space-between; align-items:center; gap:10px}
+  .progress{flex:1; height:22px; background:#fff; border-radius:12px; overflow:hidden; box-shadow:inset 0 2px 4px rgba(0,0,0,.1)}
+  .progress > div{height:100%; width:0; background:linear-gradient(90deg,var(--green),#8be08b); transition:width .3s}
+  .question{
+    background:#fff; border-radius:26px; padding:16px 24px; margin:6px 0 10px; min-width:min(92vw,520px);
+    text-align:center; box-shadow:0 6px 0 rgba(0,0,0,.1);
+  }
+  .question .q{font-size:clamp(40px,10vw,72px); font-weight:bold}
+  .question .q.small{font-size:clamp(24px,6vw,40px); line-height:1.3}
+  .question .hint{font-size:18px; min-height:24px; color:#7a5c8c}
+  .dots{display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:6px; min-height:0}
+  .dot{width:18px; height:18px; border-radius:50%; background:var(--blue)}
+  .dot.gone{background:#ddd; position:relative}
+  .dot.gone::after{content:"✕"; position:absolute; inset:0; font-size:14px; line-height:18px; text-align:center; color:var(--red)}
+  .dot.b{background:var(--yellow)}
+  .dotgroup{display:flex; gap:6px; padding:4px; border:2px dashed #ccc; border-radius:10px}
+
+  .foods{display:flex; gap:18px; flex-wrap:wrap; justify-content:center; margin-top:8px}
+  .food{
+    width:120px; height:120px; border-radius:50%; border:none; cursor:pointer; position:relative;
+    font:inherit; font-size:42px; font-weight:bold; color:var(--ink);
+    background:radial-gradient(circle at 30% 30%, #fff, #ffe08a 70%);
+    box-shadow:0 8px 0 rgba(0,0,0,.15); transition:transform .1s;
+  }
+  .food .emoji{position:absolute; top:-14px; right:-6px; font-size:34px}
+  .food:hover{transform:scale(1.06)}
+  .food.wrong{background:radial-gradient(circle at 30% 30%, #fff, #ffb3b3 70%); opacity:.5; pointer-events:none}
+  .food.fly{animation:fly .45s ease-in forwards; pointer-events:none}
+  @keyframes fly{to{transform:translateY(-260px) scale(.2); opacity:0}}
+
+  .speak{background:var(--yellow); color:var(--ink)}
+  .confetti{position:fixed; top:-20px; font-size:28px; pointer-events:none; animation:fall linear forwards; z-index:50}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+  .result{background:#fff; border-radius:28px; padding:24px; text-align:center; max-width:520px; width:100%; box-shadow:0 8px 0 rgba(0,0,0,.1)}
+  .result .big{font-size:64px; letter-spacing:6px}
+  .result p{font-size:22px}
+  .row{display:flex; gap:12px; justify-content:center; flex-wrap:wrap}
+  .hats{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin:8px 0}
+  .hatbtn{font-size:38px; background:#fff; border:3px solid transparent; border-radius:16px; padding:6px 10px; cursor:pointer}
+  .hatbtn.sel{border-color:var(--purple)}
+  .hatbtn.locked{opacity:.35; cursor:not-allowed; position:relative}
+  .hatbtn small{display:block; font-size:12px}
+
+  /* Telefon */
+  button,.world{touch-action:manipulation}
+  .screen{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  @media (max-width:600px){
+    h1{font-size:34px}
+    .sub{font-size:17px; margin-bottom:10px}
+    .monster{zoom:.62; margin:0 auto}
+    #m0,#m2,#m3{zoom:.7}
+    .worlds{grid-template-columns:1fr 1fr; gap:10px}
+    .world{padding:10px 8px; border-radius:18px}
+    .world .icon{font-size:34px}
+    .world .name{font-size:17px}
+    .world .desc{font-size:13px}
+    .world .stars{font-size:17px}
+    .totals{font-size:16px}
+    .question{min-width:0; width:100%; padding:10px 12px; margin:4px 0 8px; border-radius:20px}
+    .question .q{font-size:44px}
+    .question .q.small{font-size:26px}
+    .question svg{width:150px; height:150px}
+    .foods{gap:10px; flex-wrap:nowrap}
+    .food{width:96px; height:96px; font-size:30px}
+    .food .emoji{font-size:26px; top:-10px; right:-4px}
+    .dot{width:14px; height:14px}
+    .btn{font-size:19px; padding:12px 18px}
+    .btn.small{font-size:16px; padding:9px 14px}
+    .result{padding:18px}
+    .result .big{font-size:48px}
+    .result p{font-size:18px}
+    .hatbtn{font-size:30px}
+  }
+  @media (max-height:620px){ #m1{zoom:.5} }
+</style>
+</head>
+<body>
+
+<!-- START -->
+<section id="start" class="screen active">
+  <h1>Monster<span>mumset</span></h1>
+  <div class="sub">Mata Mumsi med rätt svar! 🍪</div>
+  <div class="monster" id="m0"><div class="hat" data-hat></div><div class="horn l"></div><div class="horn r"></div><div class="body"></div><div class="eye l"></div><div class="eye r"></div><div class="mouth"></div></div>
+  <div class="totals" id="totals"></div>
+  <div class="worlds" id="worlds"></div>
+  <div class="row" style="margin-top:18px">
+    <a class="btn small ghost" href="../index.html" style="text-decoration:none">🏠 Alla spel</a>
+    <button class="btn small ghost" onclick="openHats()">🎩 Klä ut Mumsi</button>
+    <button class="btn small ghost" id="soundBtn" onclick="toggleSound()">🔊 Ljud på</button>
+  </div>
+</section>
+
+<!-- HATS -->
+<section id="hatScreen" class="screen">
+  <h1>Klä ut <span>Mumsi</span></h1>
+  <div class="sub">Samla stjärnor för att låsa upp fler saker!</div>
+  <div class="monster" id="m2"><div class="hat" data-hat></div><div class="horn l"></div><div class="horn r"></div><div class="body"></div><div class="eye l"></div><div class="eye r"></div><div class="mouth"></div></div>
+  <div class="hats" id="hats"></div>
+  <button class="btn" onclick="show('start')">Tillbaka</button>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen">
+  <div class="topbar">
+    <button class="btn small ghost" onclick="quit()">🏠</button>
+    <div class="progress"><div id="bar"></div></div>
+    <div style="font-size:22px; font-weight:bold" id="score">⭐ 0</div>
+  </div>
+  <div class="monster" id="m1"><div class="hat" data-hat></div><div class="horn l"></div><div class="horn r"></div><div class="body"></div><div class="eye l"></div><div class="eye r"></div><div class="mouth"></div></div>
+  <div class="question">
+    <div class="q" id="q"></div>
+    <div class="dots" id="dots"></div>
+    <div class="hint" id="hint"></div>
+  </div>
+  <div class="foods" id="foods"></div>
+  <div class="row" style="margin-top:14px">
+    <button class="btn small speak" onclick="readQ()">🔊 Läs upp</button>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="resultScreen" class="screen">
+  <h1>Mumsi är <span>mätt!</span></h1>
+  <div class="monster happy" id="m3"><div class="hat" data-hat></div><div class="horn l"></div><div class="horn r"></div><div class="body"></div><div class="eye l"></div><div class="eye r"></div><div class="mouth"></div></div>
+  <div class="result">
+    <div class="big" id="resStars"></div>
+    <p id="resText"></p>
+    <div class="row">
+      <button class="btn" onclick="startWorld(currentWorld)">Spela igen</button>
+      <button class="btn ghost" onclick="show('start')">Välj värld</button>
+    </div>
+  </div>
+</section>
+
+<script>
+const QUESTIONS_PER_ROUND = 10;
+const FOODS = ["🍪","🍩","🍎","🍓","🧁","🍌","🍕","🥕","🍇","🍉"];
+const rnd = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const pick = arr => arr[rnd(0,arr.length-1)];
+
+/* ---------- Världar (uppgiftsgeneratorer) ---------- */
+const WORLDS = [
+  { id:"plus20", icon:"🍭", name:"Plusgodis", desc:"Plus upp till 20", gen(){
+      const a=rnd(1,12), b=rnd(1,20-a);
+      return {text:`${a} + ${b}`, say:`${a} plus ${b}`, answer:a+b, dots:{a,b,op:"+"}};
+  }},
+  { id:"minus20", icon:"🍏", name:"Minusäpplen", desc:"Minus upp till 20", gen(){
+      const a=rnd(5,20), b=rnd(1,a-1);
+      return {text:`${a} − ${b}`, say:`${a} minus ${b}`, answer:a-b, dots:{a,b,op:"-"}};
+  }},
+  { id:"missing", icon:"🔍", name:"Hemliga talet", desc:"Vilket tal fattas?", gen(){
+      const a=rnd(1,10), b=rnd(1,10), s=a+b;
+      if(Math.random()<.5) return {text:`${a} + ? = ${s}`, say:`${a} plus vad blir ${s}?`, answer:b, hint:`Räkna upp från ${a} till ${s}.`};
+      return {text:`? + ${b} = ${s}`, say:`Vad plus ${b} blir ${s}?`, answer:a, hint:`Räkna bakåt från ${s}.`};
+  }},
+  { id:"hundra", icon:"🎈", name:"Hundraballonger", desc:"Plus och minus till 100", gen(){
+      const type=rnd(0,3);
+      if(type===0){ const a=rnd(1,9)*10, b=rnd(1,(100-a)/10)*10; return {text:`${a} + ${b}`, say:`${a} plus ${b}`, answer:a+b, hint:"Räkna tiotal!"}; }
+      if(type===1){ const a=rnd(2,10)*10, b=rnd(1,a/10-1)*10; return {text:`${a} − ${b}`, say:`${a} minus ${b}`, answer:a-b, hint:"Räkna tiotal!"}; }
+      if(type===2){ const a=rnd(11,80), b=rnd(1,9); return {text:`${a} + ${b}`, say:`${a} plus ${b}`, answer:a+b, hint:(a%10)+b>=10?"Fyll upp till nästa tiotal först.":"Lägg till entalen."}; }
+      const a=rnd(20,99), b=rnd(1,9); return {text:`${a} − ${b}`, say:`${a} minus ${b}`, answer:a-b, hint:"Räkna bakåt."};
+  }},
+  { id:"compare", icon:"🐊", name:"Krokodilen", desc:"Störst eller minst?", gen(){
+      const a=rnd(1,99); let b=rnd(1,99); if(Math.random()<.15) b=a;
+      const ans = a>b?">":a<b?"<":"=";
+      return {text:`${a} ? ${b}`, say:`Vilket tecken passar mellan ${a} och ${b}? Krokodilen äter det största talet.`, answer:ans, choices:["<","=",">"], hint:"Jämför tiotalen först. Krokodilens mun gapar mot det största talet 🐊"};
+  }},
+  { id:"tables", icon:"🎁", name:"Hopp-paketet", desc:"2:an, 5:an och 10:an", gen(){
+      if(Math.random()<.3){ const d=rnd(1,10); return {text:`Dubbelt av ${d}`, small:true, say:`Vad är dubbelt av ${d}?`, answer:d*2, hint:`Dubbelt betyder ${d} + ${d}.`}; }
+      const t=pick([2,5,10]), n=rnd(1,10);
+      return {text:`${n} · ${t}`, say:`${n} gånger ${t}`, answer:n*t, hint:`Hoppa ${n} skutt med ${t} i taget!`};
+  }},
+  { id:"klocka", icon:"⏰", name:"Klockmonstret", desc:"Hel- och halvtimme", gen(){
+      const h=rnd(1,12), m=pick([0,30]), nh=h===12?1:h+1;
+      const fmtT=(hh,mm)=>`${hh}:${String(mm).padStart(2,"0")}`;
+      const correct=fmtT(h,m), opts=new Set([correct]);
+      opts.add(m===30?fmtT(nh,30):fmtT(h,30));
+      while(opts.size<3) opts.add(fmtT(rnd(1,12),pick([0,30])));
+      return {clock:{h,m}, text:"Vad är klockan?", say:"Vad är klockan?", answer:correct, choices:[...opts], hint: m===30?"Lång visare rakt ner = halv.":"Lång visare rakt upp = hel timme."};
+  }},
+];
+
+
+/* ---------- Spara ---------- */
+const store = {
+  get(){ try{ return JSON.parse(localStorage.getItem("mumsi2")||"{}"); }catch(e){ return {}; } },
+  set(v){ try{ localStorage.setItem("mumsi2", JSON.stringify(v)); }catch(e){} }
+};
+let save = Object.assign({stars:{}, hat:"", sound:true}, store.get());
+const totalStars = () => Object.values(save.stars).reduce((a,b)=>a+b,0);
+
+const HATS = [
+  {e:"", need:0, n:"Ingen"}, {e:"🎀", need:2, n:"Rosett"}, {e:"🧢", need:5, n:"Keps"},
+  {e:"🎩", need:8, n:"Hög hatt"}, {e:"👑", need:12, n:"Krona"}, {e:"🎓", need:15, n:"Studenthatt"},
+  {e:"🤠", need:18, n:"Cowboyhatt"}, {e:"🌈", need:21, n:"Regnbåge"}
+];
+
+/* ---------- Ljud ---------- */
+let actx;
+function beep(freqs, dur=.12, type="sine"){
+  if(!save.sound) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=type; o.frequency.value=f; o.connect(g); g.connect(actx.destination);
+      const t=actx.currentTime+i*dur;
+      g.gain.setValueAtTime(.18,t); g.gain.exponentialRampToValueAtTime(.001,t+dur*1.6);
+      o.start(t); o.stop(t+dur*1.7);
+    });
+  }catch(e){}
+}
+const sGood = ()=>beep([523,659,784],.1);
+const sBad  = ()=>beep([220,180],.15,"square");
+const sWin  = ()=>beep([523,659,784,1046,784,1046],.12,"triangle");
+function say(t){
+  if(!save.sound || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t); u.lang="sv-SE"; u.rate=.9;
+  const v=speechSynthesis.getVoices().find(v=>v.lang && v.lang.startsWith("sv")); if(v) u.voice=v;
+  speechSynthesis.speak(u);
+}
+function toggleSound(){ save.sound=!save.sound; store.set(save); renderStart(); }
+
+/* ---------- Skärmar ---------- */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll("[data-hat]").forEach(h=>h.textContent=save.hat);
+  if(id==="start") renderStart();
+}
+function renderStart(){
+  document.getElementById("totals").textContent = `Du har samlat ⭐ ${totalStars()} av ${WORLDS.length*3}`;
+  document.getElementById("soundBtn").textContent = save.sound ? "🔊 Ljud på" : "🔇 Ljud av";
+  const w=document.getElementById("worlds"); w.innerHTML="";
+  WORLDS.forEach((wd,i)=>{
+    const s=save.stars[wd.id]||0;
+    const d=document.createElement("div"); d.className="world";
+    d.innerHTML=`<div class="icon">${wd.icon}</div><div class="name">${wd.name}</div><div class="desc">${wd.desc}</div><div class="stars">${"⭐".repeat(s)}${"☆".repeat(3-s)}</div>`;
+    d.onclick=()=>startWorld(i);
+    w.appendChild(d);
+  });
+  document.querySelectorAll("[data-hat]").forEach(h=>h.textContent=save.hat);
+}
+function openHats(){
+  const box=document.getElementById("hats"); box.innerHTML="";
+  const t=totalStars();
+  HATS.forEach(h=>{
+    const b=document.createElement("button");
+    const locked=t<h.need;
+    b.className="hatbtn"+(save.hat===h.e?" sel":"")+(locked?" locked":"");
+    b.innerHTML=`${h.e||"🙂"}<small>${locked?`🔒 ${h.need} ⭐`:h.n}</small>`;
+    b.onclick=()=>{ if(locked){ sBad(); return; } save.hat=h.e; store.set(save); sGood(); openHats(); };
+    box.appendChild(b);
+  });
+  show("hatScreen");
+}
+
+/* ---------- Spelet ---------- */
+let currentWorld=0, qIndex=0, mistakes=0, firstTry=0, cur=null, triedThis=false, locked=false, session=0;
+
+function startWorld(i){
+  session++; currentWorld=i; qIndex=0; mistakes=0; firstTry=0;
+  show("game"); nextQ();
+}
+function quit(){ session++; window.speechSynthesis && speechSynthesis.cancel(); show("start"); }
+
+function nextQ(){
+  if(qIndex>=QUESTIONS_PER_ROUND) return finish();
+  locked=false; triedThis=false;
+  cur = WORLDS[currentWorld].gen();
+  document.getElementById("bar").style.width = (qIndex/QUESTIONS_PER_ROUND*100)+"%";
+  document.getElementById("score").textContent = "⭐ "+firstTry;
+  const q=document.getElementById("q");
+  q.innerHTML = cur.clock ? clockSVG(cur.clock.h,cur.clock.m) : cur.text;
+  q.className = "q" + (cur.small ? " small" : "");
+  document.getElementById("hint").textContent="";
+  renderDots(false);
+  // Svarsalternativ
+  let opts;
+  if(cur.choices){ opts=[...cur.choices]; if(cur.choices[0]!=="<") shuffle(opts); }
+  else{
+    const set=new Set([cur.answer]);
+    const spread = cur.answer>=200 ? [1,10,100,-1,-10,-100] : cur.answer>=20 ? [1,2,10,-1,-2,-10] : [1,2,-1,-2,3];
+    while(set.size<3){ const v=cur.answer+pick(spread); if(v>=0) set.add(v); }
+    opts=shuffle([...set]);
+  }
+  const f=document.getElementById("foods"); f.innerHTML="";
+  opts.forEach(o=>{
+    const b=document.createElement("button"); b.className="food";
+    b.innerHTML=`<span class="emoji">${pick(FOODS)}</span>${o}`;
+    b.onclick=()=>answer(o,b);
+    f.appendChild(b);
+  });
+  const m=document.getElementById("m1"); m.className="monster open look-up";
+}
+function renderDots(showHelp){
+  const d=document.getElementById("dots"); d.innerHTML="";
+  if(!showHelp || !cur.dots) return;
+  const {a,b,op}=cur.dots;
+  if(op==="+"){
+    [ [a,""], [b,"b"] ].forEach(([n,c])=>{ const g=document.createElement("div"); g.className="dotgroup"; g.style.flexWrap="wrap"; g.style.maxWidth="140px"; for(let i=0;i<n;i++){ const x=document.createElement("div"); x.className="dot "+c; g.appendChild(x);} d.appendChild(g); });
+  } else {
+    for(let i=0;i<a;i++){ const x=document.createElement("div"); x.className="dot"+(i>=a-b?" gone":""); d.appendChild(x); }
+  }
+}
+function answer(o,btn){
+  if(locked) return;
+  const m=document.getElementById("m1");
+  if(String(o)===String(cur.answer)){
+    locked=true;
+    if(!triedThis) firstTry++;
+    sGood(); btn.classList.add("fly");
+    m.className="monster open";
+    setTimeout(()=>{ m.className="monster chew"; }, 380);
+    say(pick(["Mums!","Smaskigt!","Rätt!","Jättebra!","Gott!"]));
+    qIndex++;
+    const my=session;
+    setTimeout(()=>{ if(my===session) nextQ(); }, 1300);
+  } else {
+    triedThis=true; mistakes++;
+    sBad(); btn.classList.add("wrong");
+    m.className="monster no"; setTimeout(()=>m.className="monster open look-up",450);
+    document.getElementById("hint").textContent = cur.hint || (cur.dots ? "Försök igen – titta på prickarna!" : "Nästan! Försök igen.");
+    renderDots(true);
+  }
+}
+function finish(){
+  document.getElementById("bar").style.width="100%";
+  const stars = firstTry>=9?3:firstTry>=6?2:1;
+  const id=WORLDS[currentWorld].id;
+  const before=totalStars();
+  save.stars[id]=Math.max(save.stars[id]||0, stars); store.set(save);
+  const unlocked = HATS.find(h=>h.need>before && h.need<=totalStars());
+  document.getElementById("resStars").textContent="⭐".repeat(stars)+"☆".repeat(3-stars);
+  document.getElementById("resText").innerHTML =
+    `Du fick <b>${firstTry} av ${QUESTIONS_PER_ROUND}</b> rätt på första försöket!` +
+    (unlocked?`<br>🎉 Ny sak upplåst: ${unlocked.e} ${unlocked.n}!`:"");
+  show("resultScreen"); sWin(); confetti();
+  say(stars===3?"Fantastiskt! Tre stjärnor!":stars===2?"Bra jobbat! Två stjärnor!":"Bra kämpat! Försök igen för fler stjärnor!");
+}
+function readQ(){
+  if(!cur) return;
+  const was=save.sound; save.sound=true; say(cur.say); save.sound=was;
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=rnd(0,i); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function confetti(){
+  for(let i=0;i<40;i++){
+    const c=document.createElement("div"); c.className="confetti";
+    c.textContent=pick(["🎉","⭐","🍪","🎈","✨","🍩"]);
+    c.style.left=Math.random()*100+"vw"; c.style.animationDuration=(1.8+Math.random()*2)+"s";
+    c.style.animationDelay=Math.random()*.6+"s";
+    document.body.appendChild(c); setTimeout(()=>c.remove(),4500);
+  }
+}
+function clockSVG(h,m){
+  const cx=90, cy=90, r=80;
+  let ticks="";
+  for(let i=1;i<=12;i++){
+    const a=(i/12)*2*Math.PI - Math.PI/2;
+    ticks+=`<text x="${cx+Math.cos(a)*62}" y="${cy+Math.sin(a)*62+8}" font-size="22" text-anchor="middle" fill="#3b2a4a">${i}</text>`;
+  }
+  const ha=((h%12)+m/60)/12*2*Math.PI - Math.PI/2;
+  const ma=(m/60)*2*Math.PI - Math.PI/2;
+  return `<svg width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="Klocka">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#9b5de5" stroke-width="8"/>${ticks}
+    <line x1="${cx}" y1="${cy}" x2="${cx+Math.cos(ha)*38}" y2="${cy+Math.sin(ha)*38}" stroke="#3b2a4a" stroke-width="8" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${cy}" x2="${cx+Math.cos(ma)*58}" y2="${cy+Math.sin(ma)*58}" stroke="#ff6b6b" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="6" fill="#3b2a4a"/></svg>`;
+}
+renderStart();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("../sw.js").catch(()=>{});
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mattespel">
 <title>Monstermumset – matte för åk 3</title>
-<meta name="claude:search" content="Mattespel på svenska för årskurs 3 där barnet matar ett lila monster genom att välja rätt svar. Världar med plus och minus till 100, tal till 1000, jämföra tal, gånger och delat samt klockan med kvart. Stjärnor låser upp hattar, och frågorna kan läsas upp.">
+<meta name="claude:search" content="Mattespel på svenska för årskurs 3 där barnet matar ett lila monster genom att välja rätt svar. Plus och minus till 100, tal till 1000, jämföra tal, gånger och delat samt klockan med kvart. Frågorna kan läsas upp.">
 
 <style>
   :root{
@@ -91,6 +91,7 @@
     text-align:center; box-shadow:0 6px 0 rgba(0,0,0,.1);
   }
   .question .q{font-size:clamp(40px,10vw,72px); font-weight:bold}
+  .question .q.small{font-size:clamp(24px,6vw,40px); line-height:1.3}
   .question .hint{font-size:18px; min-height:24px; color:#7a5c8c}
   .dots{display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:6px; min-height:0}
   .dot{width:18px; height:18px; border-radius:50%; background:var(--blue)}
@@ -143,6 +144,7 @@
     .totals{font-size:16px}
     .question{min-width:0; width:100%; padding:10px 12px; margin:4px 0 8px; border-radius:20px}
     .question .q{font-size:44px}
+    .question .q.small{font-size:26px}
     .question svg{width:150px; height:150px}
     .foods{gap:10px; flex-wrap:nowrap}
     .food{width:96px; height:96px; font-size:30px}
@@ -272,6 +274,7 @@ const WORLDS = [
   }},
 ];
 
+
 /* ---------- Spara ---------- */
 const store = {
   get(){ try{ return JSON.parse(localStorage.getItem("mumsi")||"{}"); }catch(e){ return {}; } },
@@ -364,6 +367,7 @@ function nextQ(){
   document.getElementById("score").textContent = "⭐ "+firstTry;
   const q=document.getElementById("q");
   q.innerHTML = cur.clock ? clockSVG(cur.clock.h,cur.clock.m) : cur.text;
+  q.className = "q" + (cur.small ? " small" : "");
   document.getElementById("hint").textContent="";
   renderDots(false);
   // Svarsalternativ
