@@ -32,6 +32,13 @@
   .n,.d{display:block}
   .n{font-size:20px; font-weight:bold} .d{font-size:14px; opacity:.72; margin-top:2px}
   .e{margin-left:auto; font-size:30px}
+  .prog{display:block; font-size:12px; margin-top:4px; color:#5a4f72; font-weight:bold}
+  .prog:empty{display:none}
+  .tools{display:flex; gap:10px; flex-wrap:wrap; justify-content:center}
+  .tools button{border:none; border-radius:16px; padding:12px 18px; font:inherit; font-size:16px; font-weight:bold; cursor:pointer;
+    background:#fff; color:#2a2340; box-shadow:0 5px 0 rgba(0,0,0,.10); touch-action:manipulation}
+  .tools button.main{background:#6a4fd6; color:#fff}
+  .tools button:active{transform:translateY(3px)}
   .install{max-width:440px; background:rgba(255,255,255,.75); border-radius:16px; padding:12px 16px; font-size:15px; text-align:center; display:none}
   .install button{margin-top:8px; border:none; border-radius:12px; padding:10px 18px; font:inherit; font-weight:bold; background:#6a4fd6; color:#fff}
   @media (max-width:600px){ .cards{grid-template-columns:1fr} a.card{min-height:72px; padding:12px 14px} }
@@ -40,9 +47,21 @@
 <body>
   <h1>Välj ditt mattespel!</h1>
   <p class="lead">Ett spel för varje årskurs, 1–9</p>
+  <div class="tools">
+    <button class="main" onclick="MS.openOverview()">📊 Min statistik</button>
+    <button onclick="MS.openSettings()">⚙️ Ljud och röst</button>
+  </div>
 @@KORT@@
   <div class="install" id="install"></div>
 <script>
+/*@@GEMENSAM@@*/
+MS.init({ak:0, base:"", theme:"light", accent:"#6a4fd6"});
+document.querySelectorAll("a.card[data-ak]").forEach(a=>{
+  const sp=MS.SPEL.find(s=>s.ak===+a.dataset.ak); if(!sp) return;
+  const p=MS.progress(sp), box=a.querySelector(".prog"); if(!box) return;
+  const parts=[]; if(p.stars) parts.push(`⭐ ${p.stars}/${p.max}`); if(p.n) parts.push(`${Math.round(p.acc*100)} % rätt`);
+  box.textContent=parts.join(" · ");
+});
 {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 

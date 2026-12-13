@@ -170,9 +170,7 @@
   <div class="totals" id="totals"></div>
   <div class="worlds" id="worlds"></div>
   <div class="row" style="margin-top:18px">
-    <a class="btn small ghost" href="../index.html" style="text-decoration:none">🏠 Alla spel</a>
     <button class="btn small ghost" onclick="openHats()">🎩 Klä ut Mumsi</button>
-    <button class="btn small ghost" id="soundBtn" onclick="toggleSound()">🔊 Ljud på</button>
   </div>
 </section>
 
@@ -188,7 +186,7 @@
 <!-- GAME -->
 <section id="game" class="screen">
   <div class="topbar">
-    <button class="btn small ghost" onclick="quit()">🏠</button>
+    <button class="btn small ghost" onclick="pauseGame()" aria-label="Paus">⏸</button>
     <div class="progress"><div id="bar"></div></div>
     <div style="font-size:22px; font-weight:bold" id="score">⭐ 0</div>
   </div>
@@ -215,6 +213,10 @@
       <button class="btn" onclick="startWorld(currentWorld)">Spela igen</button>
       <button class="btn ghost" onclick="show('start')">Välj värld</button>
     </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn small ghost" onclick="MS.openStats()">📊 Statistik</button>
+      <button class="btn small ghost" onclick="MS.openRules(WORLDS[currentWorld].id)">📖 Regler</button>
+    </div>
   </div>
 </section>
 
@@ -223,6 +225,8 @@ const QUESTIONS_PER_ROUND = 10;
 const FOODS = ["🍪","🍩","🍎","🍓","🧁","🍌","🍕","🥕","🍇","🍉"];
 const rnd = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
 const pick = arr => arr[rnd(0,arr.length-1)];
+
+/*@@GEMENSAM@@*/
 
 /* ---------- Världar (uppgiftsgeneratorer) ---------- */
 /*@@INNEHALL@@*/
@@ -241,43 +245,22 @@ const HATS = [
   {e:"🤠", need:18, n:"Cowboyhatt"}, {e:"🌈", need:21, n:"Regnbåge"}
 ];
 
-/* ---------- Ljud ---------- */
-let actx;
-function beep(freqs, dur=.12, type="sine"){
-  if(!save.sound) return;
-  try{
-    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
-    freqs.forEach((f,i)=>{
-      const o=actx.createOscillator(), g=actx.createGain();
-      o.type=type; o.frequency.value=f; o.connect(g); g.connect(actx.destination);
-      const t=actx.currentTime+i*dur;
-      g.gain.setValueAtTime(.18,t); g.gain.exponentialRampToValueAtTime(.001,t+dur*1.6);
-      o.start(t); o.stop(t+dur*1.7);
-    });
-  }catch(e){}
-}
-const sGood = ()=>beep([523,659,784],.1);
-const sBad  = ()=>beep([220,180],.15,"square");
-const sWin  = ()=>beep([523,659,784,1046,784,1046],.12,"triangle");
-function say(t){
-  if(!save.sound || !window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(t); u.lang="sv-SE"; u.rate=.9;
-  const v=speechSynthesis.getVoices().find(v=>v.lang && v.lang.startsWith("sv")); if(v) u.voice=v;
-  speechSynthesis.speak(u);
-}
-function toggleSound(){ save.sound=!save.sound; store.set(save); renderStart(); }
+/* ---------- Ljud och röst (gemensam modul) ---------- */
+const sGood = ()=>MS.sfx.good(streak);
+const sBad  = ()=>MS.sfx.bad();
+const sWin  = ()=>MS.sfx.win();
+const say = t=>MS.say(t);
 
 /* ---------- Skärmar ---------- */
 function show(id){
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
   document.querySelectorAll("[data-hat]").forEach(h=>h.textContent=save.hat);
-  if(id==="start") renderStart();
+  if(id==="start"){ MS.home(); renderStart(); } else MS.enterScreen();
+  scrollTo(0,0);
 }
 function renderStart(){
   document.getElementById("totals").textContent = `Du har samlat ⭐ ${totalStars()} av ${WORLDS.length*3}`;
-  document.getElementById("soundBtn").textContent = save.sound ? "🔊 Ljud på" : "🔇 Ljud av";
   const w=document.getElementById("worlds"); w.innerHTML="";
   WORLDS.forEach((wd,i)=>{
     const s=save.stars[wd.id]||0;
@@ -296,7 +279,7 @@ function openHats(){
     const locked=t<h.need;
     b.className="hatbtn"+(save.hat===h.e?" sel":"")+(locked?" locked":"");
     b.innerHTML=`${h.e||"🙂"}<small>${locked?`🔒 ${h.need} ⭐`:h.n}</small>`;
-    b.onclick=()=>{ if(locked){ sBad(); return; } save.hat=h.e; store.set(save); sGood(); openHats(); };
+    b.onclick=()=>{ if(locked){ sBad(); return; } save.hat=h.e; store.set(save); MS.sfx.unlock(); openHats(); };
     box.appendChild(b);
   });
   show("hatScreen");
@@ -304,17 +287,23 @@ function openHats(){
 
 /* ---------- Spelet ---------- */
 let currentWorld=0, qIndex=0, mistakes=0, firstTry=0, cur=null, triedThis=false, locked=false, session=0;
+let streak=0, qStart=0, recorded=false;
 
 function startWorld(i){
-  session++; currentWorld=i; qIndex=0; mistakes=0; firstTry=0;
+  session++; currentWorld=i; qIndex=0; mistakes=0; firstTry=0; streak=0;
   show("game"); nextQ();
 }
-function quit(){ session++; window.speechSynthesis && speechSynthesis.cancel(); show("start"); }
+function quit(){ session++; MS.hush(); show("start"); }
+function pauseGame(){
+  if(!document.getElementById("game").classList.contains("active")) return;
+  MS.pause({ruleId:WORLDS[currentWorld].id, onQuit:quit});
+}
 
 function nextQ(){
   if(qIndex>=QUESTIONS_PER_ROUND) return finish();
-  locked=false; triedThis=false;
+  locked=false; triedThis=false; recorded=false; qStart=Date.now();
   cur = WORLDS[currentWorld].gen();
+  if(MS.autoRead()){ const my=session; setTimeout(()=>{ if(my===session && !MS.isOpen()) MS.say(cur.say,{force:true}); }, 350); }
   document.getElementById("bar").style.width = (qIndex/QUESTIONS_PER_ROUND*100)+"%";
   document.getElementById("score").textContent = "⭐ "+firstTry;
   const q=document.getElementById("q");
@@ -353,21 +342,28 @@ function renderDots(showHelp){
 function answer(o,btn){
   if(locked) return;
   const m=document.getElementById("m1");
-  if(String(o)===String(cur.answer)){
+  const ok = String(o)===String(cur.answer);
+  if(!recorded){ recorded=true; MS.record(WORLDS[currentWorld].id, ok, Date.now()-qStart); }
+  if(ok){
     locked=true;
-    if(!triedThis) firstTry++;
+    if(!triedThis){ firstTry++; streak++; } else streak=0;
     sGood(); btn.classList.add("fly");
+    if(MS.isStreak(streak)) setTimeout(()=>MS.sfx.streak(), 250);
     m.className="monster open";
-    setTimeout(()=>{ m.className="monster chew"; }, 380);
-    say(pick(["Mums!","Smaskigt!","Rätt!","Jättebra!","Gott!"]));
+    setTimeout(()=>{ m.className="monster chew"; MS.sfx.chomp(); }, 380);
+    say(MS.praise(streak));
     qIndex++;
     const my=session;
-    setTimeout(()=>{ if(my===session) nextQ(); }, 1300);
+    setTimeout(()=>{ if(my===session) nextQ(); }, MS.isStreak(streak)?1700:1300);
   } else {
-    triedThis=true; mistakes++;
+    if(!triedThis) say(MS.encourage());
+    triedThis=true; mistakes++; streak=0;
     sBad(); btn.classList.add("wrong");
     m.className="monster no"; setTimeout(()=>m.className="monster open look-up",450);
-    document.getElementById("hint").textContent = cur.hint || (cur.dots ? "Försök igen – titta på prickarna!" : "Nästan! Försök igen.");
+    const hint=document.getElementById("hint");
+    hint.textContent = cur.hint || (cur.dots ? "Försök igen – titta på prickarna!" : "Nästan! Försök igen.");
+    const rb=document.createElement("button"); rb.className="ms-rulebtn"; rb.textContent="📖 Regel";
+    rb.onclick=()=>MS.openRules(WORLDS[currentWorld].id); hint.appendChild(rb);
     renderDots(true);
   }
 }
@@ -383,12 +379,19 @@ function finish(){
     `Du fick <b>${firstTry} av ${QUESTIONS_PER_ROUND}</b> rätt på första försöket!` +
     (unlocked?`<br>🎉 Ny sak upplåst: ${unlocked.e} ${unlocked.n}!`:"");
   show("resultScreen"); sWin(); confetti();
+  if(unlocked) setTimeout(()=>MS.sfx.unlock(), 1500);
   say(stars===3?"Fantastiskt! Tre stjärnor!":stars===2?"Bra jobbat! Två stjärnor!":"Bra kämpat! Försök igen för fler stjärnor!");
 }
 function readQ(){
   if(!cur) return;
-  const was=save.sound; save.sound=true; say(cur.say); save.sound=was;
+  MS.say(cur.say,{force:true});
 }
+document.addEventListener("keydown",e=>{
+  if(MS.isOpen() || !document.getElementById("game").classList.contains("active")) return;
+  if(e.key==="Escape"){ pauseGame(); return; }
+  const n=parseInt(e.key), bs=document.querySelectorAll("#foods .food");
+  if(n>=1 && n<=bs.length) bs[n-1].click();
+});
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=rnd(0,i); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function confetti(){
   for(let i=0;i<40;i++){
@@ -415,6 +418,10 @@ function clockSVG(h,m){
     <circle cx="${cx}" cy="${cy}" r="6" fill="#3b2a4a"/></svg>`;
 }
 renderStart();
+MS.init({ak:@@AK@@, theme:"light", accent:"@@FARG@@", startEl:document.getElementById("start"),
+  topics:WORLDS.map(w=>({id:w.id, name:w.name, icon:w.icon})), rules:REGLER,
+  onPlay:id=>{ const i=WORLDS.findIndex(w=>w.id===id); if(i>=0) startWorld(i); },
+  onBack:()=>{ if(document.getElementById("game").classList.contains("active")) quit(); else show("start"); }});
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("../sw.js").catch(()=>{});
 </script>
 </body>
