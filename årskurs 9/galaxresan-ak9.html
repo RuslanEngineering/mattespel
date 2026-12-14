@@ -545,7 +545,9 @@ function openSettings(o={}){
     <li><b>Android:</b> Inställningar → Hjälpmedel → Text till tal → Googles talmotor → Installera röstdata → Svenska. Välj bland flera röster.</li>
     <li><b>Dator:</b> Microsoft Edge har naturliga svenska röster (Sofie, Mattias, Hillevi).</li>
     <li>Ladda om spelet efteråt så dyker rösterna upp under Grundröst.</li></ul></details>
-  <div class="ms-row"><button class="ms-btn" data-t="sfx">🎵 Testa ljudet</button><button class="ms-btn ghost" data-t="voice">🗣️ Testa rösten</button></div>`;
+  <div class="ms-row"><button class="ms-btn" data-t="sfx">🎵 Testa ljudet</button><button class="ms-btn ghost" data-t="voice">🗣️ Testa rösten</button></div>
+  <div class="ms-row" style="margin-top:6px"><button class="ms-btn ghost" data-t="diag">🔧 Felsök ljudet</button></div>
+  <div id="ms-diag" class="ms-rule" style="display:none;font-size:13px;line-height:1.5"></div>`;
   const p=openPanel("⚙️ Ljud och röst",h,o);
   p.addEventListener("click",e=>{
     const b=e.target.closest("[data-c]"); if(!b) return;
@@ -563,8 +565,46 @@ function openSettings(o={}){
   p.addEventListener("click",e=>{
     const t=e.target.closest("[data-t]"); if(!t) return;
     if(t.dataset.t==="sfx"){ const was=S.sfx; S.sfx=true; sfx.win(); S.sfx=was; }
+    else if(t.dataset.t==="diag") diagnose(p.querySelector("#ms-diag"));
     else { const c=activeChar(); say(c.s,{force:true,char:c.id}); }
   });
+}
+/* Felsökning: spelar ett pip och en mening och visar vad enheten svarar. Inget skickas någonstans. */
+async function diagnose(box){
+  box.style.display="block";
+  const rows=[], ok=b=>b?"✅":"❌";
+  const show=()=>{ box.innerHTML=rows.map(r=>`<div>${r}</div>`).join(""); };
+  rows.push(`${ok(S.sfx)} Ljudeffekter ${S.sfx?"på":"<b>avstängda</b>"} · ${ok(S.voice)} Röst ${S.voice?"på":"<b>avstängd</b>"}`); show();
+  /* ljudeffekter */
+  let state="saknas";
+  try{ const was=S.sfx; S.sfx=true; ctx(); try{ await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,800))]); }catch(e){}
+       sfx.good(1); S.sfx=was; state=ac?ac.state:"saknas"; }catch(e){ state="fel: "+e.message; }
+  rows.push(`${ok(state==="running")} Ljudmotor: ${state==="running"?"igång – hördes ett pling?":"<b>"+esc(state)+"</b>"}`); show();
+  /* röst */
+  if(!synth){ rows.push("❌ Webbläsaren saknar talfunktion"); show(); }
+  else{
+    if(!voices.length) loadVoices();
+    rows.push(`${ok(voices.length>0)} Svenska röster: ${voices.length}${voices.length?" ("+voices.slice(0,4).map(v=>esc(vLabel(v))).join(", ")+")":""} · alla röster: ${synth.getVoices().length}`); show();
+    const res=await new Promise(res=>{
+      try{
+        synth.cancel(); if(synth.paused) synth.resume();
+        const u=new SpeechSynthesisUtterance("Ett, två, tre. Hörs jag?"); u.lang="sv-SE";
+        const v=bestVoice(false); if(v) u.voice=v;
+        let done=false; const end=r=>{ if(!done){ done=true; res(r); } };
+        u.onstart=()=>end("startade"+(v?" ("+vLabel(v)+")":" (telefonens röst)"));
+        u.onerror=e=>end("fel: "+e.error);
+        setTimeout(()=>end("startade aldrig"+(synth.speaking?" (talet hänger sig)":"")),3000);
+        synth.speak(u);
+      }catch(e){ res("fel: "+e.message); }
+    });
+    rows.push(`${ok(res.startsWith("startade ("))} Rösten: <b>${esc(res)}</b>`); show();
+  }
+  const tips=[];
+  if(!S.sfx||!S.voice) tips.push("Slå på Ljudeffekter och Röst ovan.");
+  if(state!=="running") tips.push("Tryck en gång till på knappen. Hjälper det inte: stäng appen helt och öppna igen.");
+  tips.push("Höj <b>medievolymen</b> med volymknapparna medan spelet är öppet (Android: inte ringvolymen). Kolla att ljudet inte går till ett Bluetooth-headset.");
+  if(IOS) tips.push("iPhone: stäng av ljudlös-läget (knappen på sidan) och Fokus/Stör ej.");
+  rows.push("<b>Tips:</b><br>"+tips.join("<br>")); show();
 }
 
 /* ---------- Paus ---------- */
