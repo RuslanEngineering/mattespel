@@ -28,9 +28,23 @@ function ctx(){
     dl.delayTime.value=.17; fb.gain.value=.28; out.gain.value=.3;
     wet.connect(master); wet.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(out); out.connect(master);
   }
-  if(ac.state==="suspended") ac.resume();
+  /* iOS sätter ljudmotorn i "interrupted" efter bakgrund/samtal – väck den i alla lägen utom "running" */
+  if(ac.state!=="running"){ try{ const p=ac.resume(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
   return ac;
 }
+/* Väck ljudet vid varje tryck (iOS kräver en användarhandling) och när appen kommer tillbaka från bakgrunden */
+function unlockAudio(){
+  try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){}   /* iOS 17+: spela även när ljudlös-knappen är på */
+  if(ac && ac.state!=="running"){
+    try{ ac.resume().catch(()=>{}); }catch(e){}
+    /* hjälper den inte: bygg en ny ljudmotor nästa gång ett ljud spelas */
+    setTimeout(()=>{ if(ac && ac.state!=="running"){ try{ ac.close(); }catch(e){} ac=null; } },400);
+  }
+  if(window.speechSynthesis && speechSynthesis.paused){ try{ speechSynthesis.resume(); }catch(e){} }
+}
+["pointerdown","touchend","keydown"].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) unlockAudio(); });
+addEventListener("pageshow",unlockAudio);
 function tone(f,t,dur,o={}){
   const type=o.type||"sine", vol=o.vol||.2, att=o.att||.006;
   const osc=ac.createOscillator(), g=ac.createGain(); let node=osc;
@@ -146,15 +160,28 @@ function speakable(h){
 function say(text,o={}){
   if(!synth || !text || (!S.voice && !o.force)) return;
   try{
-    synth.cancel();
-    const u=new SpeechSynthesisUtterance(speakable(text)); u.lang="sv-SE";
+    synth.cancel(); if(synth.paused) synth.resume();
     let ch=o.char?charById(o.char):activeChar();
     if(!o.char && !o.force && S.mix) ch=any(CHARS.filter(c=>c.id!=="auto"));
-    const v=bestVoice(ch.alt); if(v) u.voice=v;
-    u.rate=Math.min(2,S.rate*ch.r); u.pitch=ch.p;
+    const make=voice=>{ const u=new SpeechSynthesisUtterance(speakable(text)); u.lang="sv-SE";
+      if(voice) u.voice=voice; u.rate=Math.min(2,S.rate*ch.r); u.pitch=ch.p; return u; };
+    const v=bestVoice(ch.alt), u=make(v);
+    /* Reserv: om iPhones valda röst inte fungerar i webbappar blir det tyst – försök då igen med en röst ur listan */
+    if(!v){
+      const fallback=rankedVoices()[0];
+      if(fallback){
+        let started=false, retried=false;
+        const retry=()=>{ if(started||retried) return; retried=true; voiceFallback=true; try{ synth.cancel(); synth.speak(make(fallback)); }catch(e){} };
+        u.onstart=()=>{ started=true; };
+        u.onerror=e=>{ if(e.error!=="interrupted"&&e.error!=="canceled") retry(); };
+        setTimeout(()=>{ if(!started && !synth.speaking) retry(); },1500);
+      }
+    }
+    if(voiceFallback && !v){ const f=rankedVoices()[0]; if(f){ synth.speak(make(f)); return; } }
     synth.speak(u);
   }catch(e){}
 }
+let voiceFallback=false;
 function hush(){ try{ if(synth) synth.cancel(); }catch(e){} }
 const PRAISE_LOW=["Mums!","Smaskigt!","Rätt!","Jättebra!","Gott!","Wow!","Snyggt!","Toppen!","Du är grym!","Ja, precis!"];
 const PRAISE_HIGH=["Rätt!","Snyggt!","Perfekt!","Klockrent!","Toppen!","Grymt!","Helt rätt!","Starkt!"];
