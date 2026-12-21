@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="../ikoner/ikon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mattespel">
+<meta name="apple-mobile-web-app-title" content="Pluggspel">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Galaxresan – matte för åk 9</title>
 <meta name="claude:search" content="Mattespel på svenska för årskurs 9 där eleven reser mellan galaxer genom att lösa uppgifter. Kvadreringsregler, ekvationssystem, funktioner, ränta, volym, likformighet och sannolikhet, plus en blixtomgång.">
@@ -76,6 +76,7 @@
   .choice:hover{border-color:var(--cyan)}
   .choice.good{background:var(--green); color:#062}
   .choice.bad{background:var(--red)}
+  .choice.long{font-size:21px; font-weight:bold; line-height:1.25; flex:1 1 100%; max-width:520px}
   .feedback{min-height:52px; margin-top:12px; font-size:19px}
   .feedback .ok{color:var(--green); font-weight:bold}
   .feedback .no{color:var(--red); font-weight:bold}
@@ -118,6 +119,7 @@
     .key{height:50px; font-size:23px}
     .choices{gap:8px; margin-top:10px}
     .choice{min-width:0; flex:1 1 40%; font-size:24px; padding:12px}
+    .choice.long{flex:1 1 100%; font-size:18px; padding:11px}
     .feedback{font-size:16px; margin-top:8px; min-height:24px}
     .result{padding:18px}
     .result .big{font-size:46px}
@@ -187,19 +189,39 @@ const fmt=n=>String(r2(n)).replace(".",",").replace("-","−");
 const frac=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
 const gcd=(a,b)=>b?gcd(b,a%b):a;
 
-/* ====== Gemensam modul för alla mattespel: ljud, röst, statistik, regler och navigation ====== */
+/* ====== Gemensam modul för alla spel i Pluggspel (matte, svenska, engelska): ljud, röst, statistik, regler och navigation ====== */
 const MS = (() => {
 const SPEL = [
-  {ak:1,spel:"Monstermumset",emoji:"🐣",href:"%C3%A5rskurs%201/monstermumset-ak1.html",key:"mumsi1",max:21},
-  {ak:2,spel:"Monstermumset",emoji:"🧡",href:"%C3%A5rskurs%202/monstermumset-ak2.html",key:"mumsi2",max:21},
-  {ak:3,spel:"Monstermumset",emoji:"👾",href:"%C3%A5rskurs%203/monstermumset-ak3.html",key:"mumsi",max:21},
-  {ak:4,spel:"Månresan",emoji:"🌙",href:"%C3%A5rskurs%204/manresan-ak4.html",key:"manresan4",max:18},
-  {ak:5,spel:"Rymdresan",emoji:"🚀",href:"%C3%A5rskurs%205/rymdresan-ak5.html",key:"rymdresan",max:18},
-  {ak:6,spel:"Stjärnjakten",emoji:"🌠",href:"%C3%A5rskurs%206/stjarnjakten-ak6.html",key:"stjarnjakten6",max:18},
-  {ak:7,spel:"Nebulosan",emoji:"🌌",href:"%C3%A5rskurs%207/nebulosan-ak7.html",key:"nebulosan7",max:18},
-  {ak:8,spel:"Svarta hålet",emoji:"🕳️",href:"%C3%A5rskurs%208/svartahalet-ak8.html",key:"svartahalet8",max:18},
-  {ak:9,spel:"Galaxresan",emoji:"🛸",href:"%C3%A5rskurs%209/galaxresan-ak9.html",key:"galaxresan9",max:18}
+  {ak:1,amne:"ma",sk:1,spel:"Monstermumset",emoji:"🐣",href:"%C3%A5rskurs%201/monstermumset-ak1.html",key:"mumsi1",max:21},
+  {ak:2,amne:"ma",sk:2,spel:"Monstermumset",emoji:"🧡",href:"%C3%A5rskurs%202/monstermumset-ak2.html",key:"mumsi2",max:21},
+  {ak:3,amne:"ma",sk:3,spel:"Monstermumset",emoji:"👾",href:"%C3%A5rskurs%203/monstermumset-ak3.html",key:"mumsi",max:21},
+  {ak:4,amne:"ma",sk:4,spel:"Månresan",emoji:"🌙",href:"%C3%A5rskurs%204/manresan-ak4.html",key:"manresan4",max:18},
+  {ak:5,amne:"ma",sk:5,spel:"Rymdresan",emoji:"🚀",href:"%C3%A5rskurs%205/rymdresan-ak5.html",key:"rymdresan",max:18},
+  {ak:6,amne:"ma",sk:6,spel:"Stjärnjakten",emoji:"🌠",href:"%C3%A5rskurs%206/stjarnjakten-ak6.html",key:"stjarnjakten6",max:18},
+  {ak:7,amne:"ma",sk:7,spel:"Nebulosan",emoji:"🌌",href:"%C3%A5rskurs%207/nebulosan-ak7.html",key:"nebulosan7",max:18},
+  {ak:8,amne:"ma",sk:8,spel:"Svarta hålet",emoji:"🕳️",href:"%C3%A5rskurs%208/svartahalet-ak8.html",key:"svartahalet8",max:18},
+  {ak:9,amne:"ma",sk:9,spel:"Galaxresan",emoji:"🛸",href:"%C3%A5rskurs%209/galaxresan-ak9.html",key:"galaxresan9",max:18},
+  {ak:1,amne:"sv",sk:"sv1",spel:"Ordmumset",emoji:"🔤",href:"%C3%A5rskurs%201/ordmumset-sv-ak1.html",key:"pluggspel-sv1",max:21},
+  {ak:2,amne:"sv",sk:"sv2",spel:"Ordmumset",emoji:"✏️",href:"%C3%A5rskurs%202/ordmumset-sv-ak2.html",key:"pluggspel-sv2",max:21},
+  {ak:3,amne:"sv",sk:"sv3",spel:"Ordmumset",emoji:"📖",href:"%C3%A5rskurs%203/ordmumset-sv-ak3.html",key:"pluggspel-sv3",max:21},
+  {ak:4,amne:"sv",sk:"sv4",spel:"Språkraketen",emoji:"🛰️",href:"%C3%A5rskurs%204/sprakraketen-sv-ak4.html",key:"pluggspel-sv4",max:18},
+  {ak:5,amne:"sv",sk:"sv5",spel:"Ordplaneten",emoji:"🪐",href:"%C3%A5rskurs%205/ordplaneten-sv-ak5.html",key:"pluggspel-sv5",max:18},
+  {ak:6,amne:"sv",sk:"sv6",spel:"Grammatikstjärnan",emoji:"⭐",href:"%C3%A5rskurs%206/grammatikstjarnan-sv-ak6.html",key:"pluggspel-sv6",max:18},
+  {ak:7,amne:"sv",sk:"sv7",spel:"Språknebulosan",emoji:"🌀",href:"%C3%A5rskurs%207/spraknebulosan-sv-ak7.html",key:"pluggspel-sv7",max:18},
+  {ak:8,amne:"sv",sk:"sv8",spel:"Ordvirveln",emoji:"🌪️",href:"%C3%A5rskurs%208/ordvirveln-sv-ak8.html",key:"pluggspel-sv8",max:18},
+  {ak:9,amne:"sv",sk:"sv9",spel:"Språkgalaxen",emoji:"✨",href:"%C3%A5rskurs%209/sprakgalaxen-sv-ak9.html",key:"pluggspel-sv9",max:18},
+  {ak:1,amne:"en",sk:"en1",spel:"Wordmunch",emoji:"🐶",href:"%C3%A5rskurs%201/wordmunch-en-ak1.html",key:"pluggspel-en1",max:18},
+  {ak:2,amne:"en",sk:"en2",spel:"Wordmunch",emoji:"🎈",href:"%C3%A5rskurs%202/wordmunch-en-ak2.html",key:"pluggspel-en2",max:18},
+  {ak:3,amne:"en",sk:"en3",spel:"Wordmunch",emoji:"🦁",href:"%C3%A5rskurs%203/wordmunch-en-ak3.html",key:"pluggspel-en3",max:18},
+  {ak:4,amne:"en",sk:"en4",spel:"Planet English",emoji:"🌍",href:"%C3%A5rskurs%204/planetenglish-en-ak4.html",key:"pluggspel-en4",max:18},
+  {ak:5,amne:"en",sk:"en5",spel:"Rocket Words",emoji:"🎯",href:"%C3%A5rskurs%205/rocketwords-en-ak5.html",key:"pluggspel-en5",max:18},
+  {ak:6,amne:"en",sk:"en6",spel:"Star Grammar",emoji:"💫",href:"%C3%A5rskurs%206/stargrammar-en-ak6.html",key:"pluggspel-en6",max:18},
+  {ak:7,amne:"en",sk:"en7",spel:"English Nebula",emoji:"🔭",href:"%C3%A5rskurs%207/englishnebula-en-ak7.html",key:"pluggspel-en7",max:18},
+  {ak:8,amne:"en",sk:"en8",spel:"Comet English",emoji:"☄️",href:"%C3%A5rskurs%208/cometenglish-en-ak8.html",key:"pluggspel-en8",max:18},
+  {ak:9,amne:"en",sk:"en9",spel:"Galaxy English",emoji:"👽",href:"%C3%A5rskurs%209/galaxyenglish-en-ak9.html",key:"pluggspel-en9",max:18}
 ];
+const AMNEN = {ma:{n:"Matte", e:"🔢", regler:"Matteregler"}, sv:{n:"Svenska", e:"📚", regler:"Svenskaregler"}, en:{n:"Engelska", e:"🇬🇧", regler:"Engelskaregler"}};
+const AM = sp => AMNEN[(sp||C).amne||"ma"];
 const LS = {
   get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
@@ -208,7 +230,7 @@ const SKEY="mattespel-installningar", STKEY="mattespel-statistik";
 const S=Object.assign({sfx:true, voice:true, rate:1, voiceName:"", autoRead:{}, char:"auto", mix:false}, LS.get(SKEY,{}));
 if(!S.autoRead || typeof S.autoRead!=="object") S.autoRead={};
 const saveS=()=>LS.set(SKEY,S);
-const C={ak:0, base:"../", theme:"light", accent:"#6a4fd6", topics:[], rules:{}, onPlay:null, onBack:null, startEl:null};
+const C={ak:0, amne:"ma", sk:null, base:"../", theme:"light", accent:"#6a4fd6", topics:[], rules:{}, onPlay:null, onBack:null, startEl:null};
 const el=h=>{ const t=document.createElement("template"); t.innerHTML=h.trim(); return t.content.firstElementChild; };
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const any=a=>a[Math.floor(Math.random()*a.length)];
@@ -305,9 +327,19 @@ function vLabel(v){
   return base+(q?` (${q})`:"")+(v.localService===false?" ☁️":"");
 }
 function loadVoices(){ if(synth) try{
-  const seen=new Set();
-  voices=synth.getVoices().filter(v=>/^sv/i.test((v.lang||"").replace("_","-"))).filter(v=>{ const k=vKey(v); if(seen.has(k)) return false; seen.add(k); return true; });
+  const seen=new Set(), all=synth.getVoices();
+  voices=all.filter(v=>/^sv/i.test((v.lang||"").replace("_","-"))).filter(v=>{ const k=vKey(v); if(seen.has(k)) return false; seen.add(k); return true; });
+  enVoices=all.filter(v=>/^en/i.test(v.lang||""));
 }catch(e){} }
+/* Engelsk röst för text inom «…» – helst brittisk, annars amerikansk, högsta kvalitet först */
+let enVoices=[];
+function enVoice(){
+  if(!enVoices.length) loadVoices();
+  if(!enVoices.length) return null;
+  const q={Premium:6,"Förbättrad":5,Siri:3,"":1,Standard:0};
+  const score=v=>(q[vQuality(v)]||0)+(/en[-_]GB/i.test(v.lang)?3:/en[-_]US/i.test(v.lang)?2:0)+(/google/i.test(v.name)?2:0)+(v.localService===false?0:1);
+  return enVoices.slice().sort((a,b)=>score(b)-score(a))[0];
+}
 if(synth){ loadVoices(); if(synth.addEventListener) synth.addEventListener("voiceschanged",loadVoices); else synth.onvoiceschanged=loadVoices; }
 function rankedVoices(){
   if(!voices.length) loadVoices();
@@ -333,8 +365,8 @@ function bestVoice(alt){
 /* Röstkaraktärer: samma röst med olika tonhöjd (p) och tempo (r). alt = använd en annan svensk röst om enheten har flera. */
 const CHARS=[
   {id:"auto",   e:"🎮", n:"Spelets egen",  d:"Mumsi i åk 1–3, Rymdpiloten i åk 4–9"},
-  {id:"vanlig", e:"🙂", n:"Berättaren",    p:1,   r:1,    s:"Hej! Nu räknar vi matte tillsammans."},
-  {id:"mumsi",  e:"👾", n:"Mumsi",         p:1.6, r:1.05, s:"Mums! Jag älskar matte. Mata mig med rätt svar!"},
+  {id:"vanlig", e:"🙂", n:"Berättaren",    p:1,   r:1,    s:"Hej! Nu pluggar vi tillsammans."},
+  {id:"mumsi",  e:"👾", n:"Mumsi",         p:1.6, r:1.05, s:"Mums! Jag älskar att plugga. Mata mig med rätt svar!"},
   {id:"mus",    e:"🐭", n:"Pipmusen",      p:2,   r:1.2,  s:"Pip pip! Tre plus fyra är sju. Ost åt alla!"},
   {id:"pilot",  e:"👩‍🚀", n:"Rymdpiloten", p:1.1, r:1.08, alt:1, s:"Rymdpiloten här. Kurs mot nästa planet, tio sekunder kvar!"},
   {id:"robot",  e:"🤖", n:"Roboten",       p:0.4, r:0.85, s:"Bip bop. Beräkning klar. Svaret är fyrtiotvå."},
@@ -345,6 +377,9 @@ const CHARS=[
 const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 function activeChar(){ let c=charById(S.char||"auto"); if(c.id==="auto") c=charById(C.ak&&C.ak<=3?"mumsi":"pilot"); return c; }
 function speakable(h){
+  if(C.amne && C.amne!=="ma")   /* språkspel: inga matteord, bara ta bort HTML */
+    return String(h).replace(/<br\s*\/?>/g,". ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&")
+      .replace(/_{2,}/g," blank ").replace(/\s+/g," ").trim();
   return String(h)
     .replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g," $1 genom $2 ")
     .replace(/<sup>([^<]*)<\/sup>/g," upphöjt till $1 ")
@@ -356,12 +391,34 @@ function speakable(h){
     .replace(/%/g," procent").replace(/≈/g," ungefär ").replace(/°/g," grader").replace(/π/g," pi ").replace(/\(/g,", parentes ").replace(/\)/g,", ")
     .replace(/(\d)\s*\/\s*(\d)/g,"$1 delat med $2").replace(/\s+/g," ").trim();
 }
+/* Delar upp text i svenska och engelska bitar: «…» läses med engelsk röst */
+function segs(text){
+  const out=[];
+  String(text).split(/(«[^»]*»)/).forEach(p=>{
+    if(!p) return;
+    if(p[0]==="«"){ const t=p.slice(1,-1).trim(); if(t) out.push({en:true,t}); }
+    else if(p.replace(/<[^>]+>/g,"").replace(/[\s.,!?:;–—"'()-]/g,"")) out.push({en:false,t:p});
+  });
+  return out;
+}
 function say(text,o={}){
   if(!synth || !text || (!S.voice && !o.force)) return;
   try{
     synth.cancel(); if(synth.paused) synth.resume();
     let ch=o.char?charById(o.char):activeChar();
     if(!o.char && !o.force && S.mix) ch=any(CHARS.filter(c=>c.id!=="auto"));
+    const parts=segs(text);
+    if(parts.length>1 || (parts[0]&&parts[0].en)){
+      parts.forEach(p=>{
+        const u=new SpeechSynthesisUtterance(p.en?p.t:speakable(p.t));
+        u.lang=p.en?"en-GB":"sv-SE";
+        const v=p.en?enVoice():(bestVoice(ch.alt)||(voiceFallback?rankedVoices()[0]:null));
+        if(v) u.voice=v;
+        u.rate=Math.min(2,S.rate*ch.r*(p.en?.95:1)); u.pitch=ch.p;
+        synth.speak(u);
+      });
+      return;
+    }
     const make=voice=>{ const u=new SpeechSynthesisUtterance(speakable(text)); u.lang="sv-SE";
       if(voice) u.voice=voice; u.rate=Math.min(2,S.rate*ch.r); u.pitch=ch.p; return u; };
     const v=bestVoice(ch.alt), u=make(v);
@@ -384,18 +441,27 @@ let voiceFallback=false;
 function hush(){ try{ if(synth) synth.cancel(); }catch(e){} }
 const PRAISE_LOW=["Mums!","Smaskigt!","Rätt!","Jättebra!","Gott!","Wow!","Snyggt!","Toppen!","Du är grym!","Ja, precis!"];
 const PRAISE_HIGH=["Rätt!","Snyggt!","Perfekt!","Klockrent!","Toppen!","Grymt!","Helt rätt!","Starkt!"];
-const STREAK={3:"Tre rätt i rad!",5:"Fem i rad! Du är het!",7:"Sju i rad! Otroligt!",10:"Tio i rad! Du är en mattestjärna!"};
+const STREAK={3:"Tre rätt i rad!",5:"Fem i rad! Du är het!",7:"Sju i rad! Otroligt!",10:"Tio i rad! Du är en stjärna!"};
+const STREAK_MA={10:"Tio i rad! Du är en mattestjärna!"}, STREAK_SV={10:"Tio i rad! Du är en språkstjärna!"};
+/* Engelskaspelen berömmer på engelska (läses med engelsk röst) */
+const PRAISE_EN=["«Great!»","«Well done!»","«Awesome!»","«Super!»","«Excellent!»","«Perfect!»","«Nice one!»","«You got it!»","«Brilliant!»"];
+const STREAK_EN={3:"«Three in a row!»",5:"«Five in a row! You're on fire!»",7:"«Seven in a row! Amazing!»",10:"«Ten in a row! You're a star!»"};
 const TRY=["Nästan! Försök igen.","Inte riktigt. Titta på tipset.","Ingen fara, försök igen!","Oj! Prova en gång till."];
 const isStreak=n=>!!STREAK[n];
-const praise=n=>STREAK[n]||any(C.ak&&C.ak<=3?PRAISE_LOW:PRAISE_HIGH);
+const praise=n=>{
+  if(C.amne==="en") return STREAK_EN[n]||any(PRAISE_EN);
+  return (C.amne==="sv"?STREAK_SV:STREAK_MA)[n]||STREAK[n]||any(C.ak&&C.ak<=3?PRAISE_LOW:PRAISE_HIGH);
+};
 const encourage=()=>any(TRY);
-const autoRead=()=>C.ak ? (S.autoRead[C.ak]!=null ? !!S.autoRead[C.ak] : C.ak<=2) : false;
+const plain=t=>String(t).replace(/[«»]/g,"");
+const sk=()=>C.sk!=null?C.sk:C.ak;
+const autoRead=()=>C.ak ? (S.autoRead[sk()]!=null ? !!S.autoRead[sk()] : C.ak<=2) : false;
 
 /* ---------- Statistik ---------- */
 const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 function loadStat(){ const s=LS.get(STKEY,{}); if(!s.g) s.g={}; if(!s.days) s.days={}; return s; }
 function record(id,ok,ms){
-  const s=loadStat(), g=s.g[C.ak]=s.g[C.ak]||{t:{}}, tp=C.topics.find(t=>t.id===id);
+  const s=loadStat(), g=s.g[sk()]=s.g[sk()]||{t:{}}, tp=C.topics.find(t=>t.id===id);
   const t=g.t[id]=g.t[id]||{n:0,ok:0,ms:0,r:""};
   t.name=tp?tp.name:id; t.n++; if(ok) t.ok++; t.ms+=Math.min(Math.max(ms||0,0),120000); t.r=(t.r+(ok?"1":"0")).slice(-20); t.last=Date.now();
   const d=dkey(new Date()); s.days[d]=(s.days[d]||0)+1;
@@ -483,7 +549,7 @@ function topicRow(r){
     <div class="ms-tbtns">${C.rules[r.tp.id]?`<button class="ms-ib" data-rule="${r.tp.id}" aria-label="Regel">📖</button>`:""}${C.onPlay?`<button class="ms-ib" data-play="${r.tp.id}" aria-label="Öva">▶</button>`:""}</div></div>`;
 }
 function openStats(){
-  const s=loadStat(), g=s.g[C.ak]||{t:{}};
+  const s=loadStat(), g=s.g[sk()]||{t:{}};
   const rows=C.topics.map(tp=>{ const t=g.t[tp.id]; return {tp,t,lv:level(t)}; });
   const n=rows.reduce((a,r)=>a+(r.t?r.t.n:0),0), ok=rows.reduce((a,r)=>a+(r.t?r.t.ok:0),0), ms=rows.reduce((a,r)=>a+(r.t?r.t.ms:0),0);
   let h=`<div class="ms-tiles">${tile(n,"svar")}${tile(n?pct(ok/n):"–","rätt")}${tile(n?secs(ms/n):"–","per svar")}${tile(streakDays(s)+" 🔥","dagar i rad")}</div>`;
@@ -499,11 +565,11 @@ function openStats(){
   }
   h+=`<h3>Alla områden</h3>`+rows.map(topicRow).join("");
   h+=`<p class="ms-tsub" style="margin-top:12px">💪 Stark = minst 85 % rätt av de 20 senaste svaren. 📈 På gång = 60–84 %. 🎯 Öva mer = under 60 %. Bara första försöket på varje fråga räknas.</p>`;
-  if(n) h+=`<div class="ms-row"><button class="ms-btn ghost" data-reset>🗑️ Nollställ statistiken för åk ${C.ak}</button></div>`;
-  const p=openPanel("📊 Statistik – åk "+C.ak,h);
+  if(n) h+=`<div class="ms-row"><button class="ms-btn ghost" data-reset>🗑️ Nollställ statistiken för ${AM().n.toLowerCase()} åk ${C.ak}</button></div>`;
+  const p=openPanel("📊 Statistik – "+AM().n+" åk "+C.ak,h);
   wire(p);
   const rb=p.querySelector("[data-reset]");
-  if(rb) rb.onclick=()=>{ if(confirm("Vill du nollställa statistiken för årskurs "+C.ak+"? Stjärnorna finns kvar.")){ const s2=loadStat(); delete s2.g[C.ak]; LS.set(STKEY,s2); openStats(); } };
+  if(rb) rb.onclick=()=>{ if(confirm("Vill du nollställa statistiken för "+AM().n.toLowerCase()+" i årskurs "+C.ak+"? Stjärnorna finns kvar.")){ const s2=loadStat(); delete s2.g[sk()]; LS.set(STKEY,s2); openStats(); } };
 }
 
 /* ---------- Regler ---------- */
@@ -518,7 +584,7 @@ function openRules(id,o={}){
   const list=C.topics.filter(tp=>C.rules[tp.id]);
   const h=`<p class="ms-tsub" style="margin:0 0 10px">Tryck på ett område för att se reglerna och ett exempel.</p>`+
     (list.length?list.map(tp=>ruleHtml(tp,id)).join(""):`<div class="ms-empty">Inga regler här.</div>`);
-  const p=openPanel("📖 Matteregler – åk "+C.ak,h,o);
+  const p=openPanel("📖 "+AM().regler+" – åk "+C.ak,h,o);
   wire(p);
   if(id){ const d=p.querySelector("#ms-rule-"+id); if(d) setTimeout(()=>d.scrollIntoView({block:"start",behavior:"smooth"}),80); }
 }
@@ -557,7 +623,7 @@ function openSettings(o={}){
   });
   p.addEventListener("change",e=>{
     const k=e.target.dataset.k; if(!k) return;
-    if(k==="sfx") S.sfx=e.target.checked; else if(k==="voice") S.voice=e.target.checked; else if(k==="auto") S.autoRead[C.ak]=e.target.checked;
+    if(k==="sfx") S.sfx=e.target.checked; else if(k==="voice") S.voice=e.target.checked; else if(k==="auto") S.autoRead[sk()]=e.target.checked;
     else if(k==="mix") S.mix=e.target.checked;
     else if(k==="rate") S.rate=parseFloat(e.target.value); else if(k==="vname"){ S.voiceName=e.target.value; saveS(); const c=activeChar(); say(c.s,{force:true,char:c.id}); }
     saveS(); if(k==="sfx"&&S.sfx) sfx.good(1);
@@ -625,27 +691,27 @@ function pause(o){
 /* ---------- Översikt (startsidan) ---------- */
 function progress(sp){
   let stars=0; try{ const v=JSON.parse(localStorage.getItem(sp.key)||"{}"); stars=Object.values(v.stars||{}).reduce((a,b)=>a+b,0); }catch(e){}
-  const g=loadStat().g[sp.ak]; let n=0, ok=0; if(g) Object.values(g.t).forEach(t=>{ n+=t.n; ok+=t.ok; });
+  const g=loadStat().g[sp.sk]; let n=0, ok=0; if(g) Object.values(g.t).forEach(t=>{ n+=t.n; ok+=t.ok; });
   return {stars, max:sp.max, n, acc:n?ok/n:0};
 }
 function openOverview(){
   const s=loadStat(); let n=0, ok=0, ms=0; const strong=[], weak=[], grades=[];
   SPEL.forEach(sp=>{
-    const g=s.g[sp.ak]; if(!g) return; let gn=0, gok=0;
+    const g=s.g[sp.sk]; if(!g) return; let gn=0, gok=0;
     Object.entries(g.t).forEach(([id,t])=>{ gn+=t.n; gok+=t.ok; ms+=t.ms; const lv=level(t), it={sp,id,t,lv};
       if(lv.k==="strong") strong.push(it); else if(lv.k==="weak"||lv.k==="mid") weak.push(it); });
     n+=gn; ok+=gok; if(gn) grades.push({sp,gn,gok});
   });
   let h=`<div class="ms-tiles">${tile(n,"svar")}${tile(n?pct(ok/n):"–","rätt")}${tile(n?secs(ms/n):"–","per svar")}${tile(streakDays(s)+" 🔥","dagar i rad")}</div>`;
   h+=`<h3>Svar per dag</h3>${weekHtml(s)}`;
-  if(!n) h+=`<h3>Årskurser</h3><div class="ms-empty">Välj ett spel och spela en runda, så visas din statistik här! 🚀</div>`;
+  if(!n) h+=`<h3>Spel</h3><div class="ms-empty">Välj ett spel och spela en runda, så visas din statistik här! 🚀</div>`;
   else{
-    h+=`<h3>Årskurser</h3>`+grades.map(x=>`<a class="ms-grow" href="${C.base+x.sp.href}#statistik"><b>${x.sp.emoji} Åk ${x.sp.ak} · ${esc(x.sp.spel)}</b><span>${x.gn} svar · ${pct(x.gok/x.gn)} rätt ›</span></a>`).join("");
+    h+=`<h3>Spel</h3>`+grades.map(x=>`<a class="ms-grow" href="${C.base+x.sp.href}#statistik"><b>${x.sp.emoji} ${AM(x.sp).n} åk ${x.sp.ak} · ${esc(x.sp.spel)}</b><span>${x.gn} svar · ${pct(x.gok/x.gn)} rätt ›</span></a>`).join("");
     strong.sort((a,b)=>b.lv.p-a.lv.p); weak.sort((a,b)=>a.lv.p-b.lv.p);
-    h+=`<h3>💪 Starka områden</h3>`+(strong.length?`<div class="ms-callout">${strong.slice(0,10).map(x=>`<span class="ms-chip">${esc(x.t.name)} <small>åk ${x.sp.ak} · ${pct(x.lv.p)}</small></span>`).join("")}</div>`
+    h+=`<h3>💪 Starka områden</h3>`+(strong.length?`<div class="ms-callout">${strong.slice(0,10).map(x=>`<span class="ms-chip">${esc(x.t.name)} <small>${AM(x.sp).n.toLowerCase()} åk ${x.sp.ak} · ${pct(x.lv.p)}</small></span>`).join("")}</div>`
       :`<div class="ms-empty">Inga än. Ett område blir starkt när du har minst 85 % rätt.</div>`);
     h+=`<h3>🎯 Öva mer på</h3>`+(weak.length?weak.slice(0,8).map(x=>`<div class="ms-trow"><div class="ms-tmain"><div class="ms-tname">${esc(x.t.name)} <span class="ms-tag ms-${x.lv.k}">${x.lv.e} ${x.lv.l}</span></div>
-        <div class="ms-bar"><i style="width:${Math.round(x.lv.p*100)}%;background:${LVCOL[x.lv.k]}"></i></div><div class="ms-tsub">Åk ${x.sp.ak} · ${pct(x.lv.p)} rätt</div></div>
+        <div class="ms-bar"><i style="width:${Math.round(x.lv.p*100)}%;background:${LVCOL[x.lv.k]}"></i></div><div class="ms-tsub"> ${AM(x.sp).n} åk ${x.sp.ak} · ${pct(x.lv.p)} rätt</div></div>
         <div class="ms-tbtns"><a class="ms-ib" href="${C.base+x.sp.href}#regel-${x.id}" aria-label="Regel">📖</a><a class="ms-ib" href="${C.base+x.sp.href}#ova-${x.id}" aria-label="Öva">▶</a></div></div>`).join("")
       :`<div class="ms-empty">Inget just nu – snyggt jobbat! 🌟</div>`);
   }
@@ -747,7 +813,7 @@ function openShare(){
   const msg=t=>{ const m=p.querySelector("#ms-sharemsg"); if(m) m.textContent=t; };
   p.addEventListener("click",async e=>{
     const b=e.target.closest("[data-s]"); if(!b) return;
-    if(b.dataset.s==="share"){ try{ await navigator.share({title:"Mattespel", text:"Roliga mattespel för årskurs 1–9", url}); }catch(err){} }
+    if(b.dataset.s==="share"){ try{ await navigator.share({title:"Pluggspel", text:"Roliga spel i matte, svenska och engelska för årskurs 1–9", url}); }catch(err){} }
     else{
       let ok=false;
       try{ await navigator.clipboard.writeText(url); ok=true; }catch(err){}
@@ -759,10 +825,13 @@ function openShare(){
 
 /* ---------- Meny och årskursväljare ---------- */
 function mountNav(startEl){
-  const i=SPEL.findIndex(s=>s.ak===C.ak), prev=SPEL[i-1], next=SPEL[i+1];
+  /* bläddra inom samma ämne; listan visar alla ämnen grupperade */
+  const L=SPEL.filter(s=>s.amne===C.amne), i=L.findIndex(s=>s.ak===C.ak), prev=L[i-1], next=L[i+1];
+  const opts=Object.keys(AMNEN).map(a=>{ const g=SPEL.filter(s=>s.amne===a); if(!g.length) return "";
+    return `<optgroup label="${AMNEN[a].e} ${AMNEN[a].n}">${g.map(s=>`<option value="${s.href}" ${String(s.sk)===String(sk())?"selected":""}>${AMNEN[a].n} åk ${s.ak} · ${esc(s.spel)}</option>`).join("")}</optgroup>`; }).join("");
   const bar=el(`<div class="ms-grades">
     ${prev?`<a class="ms-gbtn" href="${C.base+prev.href}">‹ åk ${prev.ak}</a>`:`<span class="ms-gsp"></span>`}
-    <select aria-label="Byt årskurs">${SPEL.map(s=>`<option value="${s.href}" ${s.ak===C.ak?"selected":""}>Åk ${s.ak} · ${esc(s.spel)}</option>`).join("")}</select>
+    <select aria-label="Byt spel">${opts}</select>
     ${next?`<a class="ms-gbtn" href="${C.base+next.href}">åk ${next.ak} ›</a>`:`<span class="ms-gsp"></span>`}</div>`);
   bar.querySelector("select").onchange=e=>{ location.href=C.base+e.target.value; };
   startEl.insertBefore(bar,startEl.firstChild);
@@ -870,6 +939,7 @@ const st=document.createElement("style"); st.textContent=css; document.head.appe
 
 function init(o){
   Object.assign(C,o);
+  if(C.ak){ try{ localStorage.setItem("pluggspel-amne",C.amne||"ma"); }catch(e){} }
   const dark=C.theme==="dark", r=document.documentElement.style;
   const v=dark?{bg:"#121b40",ink:"#eaf2ff",muted:"#9fb3d9",card:"rgba(255,255,255,.07)",line:"rgba(140,170,255,.25)",navbg:"rgba(18,27,64,.92)",on:"#071028"}
               :{bg:"#ffffff",ink:"#2f2346",muted:"#6f6385",card:"#f3eefb",line:"#e3dcf0",navbg:"rgba(255,255,255,.92)",on:"#ffffff"};
@@ -881,7 +951,7 @@ function init(o){
 }
 
 return {init, sfx, say, hush, praise, encourage, isStreak, autoRead, record, level, home, enterScreen,
-        openStats, openRules, openSettings, openOverview, openShare, QR, pause, progress, isOpen:()=>!!panelEl, SPEL};
+        openStats, openRules, openSettings, openOverview, openShare, QR, pause, progress, isOpen:()=>!!panelEl, SPEL, AMNEN, plain};
 })();
 
 
@@ -1012,7 +1082,7 @@ function pauseGame(){
 }
 function resumeTimer(){ if(mission && mission.storm && timeLeft>0 && inGame()) startTimer(); }
 function showRule(){ clearInterval(timerId); MS.openRules(curGen,{onClose:resumeTimer}); }
-function readQ(){ if(cur) MS.say(cur.q,{force:true}); }
+function readQ(){ if(cur) MS.say(cur.say||cur.q,{force:true}); }
 function renderStart(){
   document.getElementById("total").textContent=`${total()} / ${(MISSIONS.length-1)*3}`;
   document.getElementById("hi").textContent=save.hi;
@@ -1064,7 +1134,7 @@ function nextQ(){
   const area=document.getElementById("inputArea"); area.innerHTML="";
   if(cur.choices){
     const c=document.createElement("div"); c.className="choices";
-    cur.choices.forEach(ch=>{ const b=document.createElement("button"); b.className="choice"; b.innerHTML=ch;
+    cur.choices.forEach(ch=>{ const b=document.createElement("button"); b.className="choice"+(String(ch).replace(/<[^>]+>/g,"").length>9?" long":""); b.innerHTML=ch;
       b.onclick=()=>check(ch,b); c.appendChild(b); });
     area.appendChild(c);
   } else {
@@ -1099,7 +1169,7 @@ function check(val,el){
     if(!mission.storm) setTimeout(()=>MS.sfx.whoosh(),120);
     floatText(`+${gain}`, el);
     const word=MS.praise(combo);
-    fb.innerHTML=`<span class="ok">${MS.isStreak(combo)?"🔥 ":""}${word}</span>`;
+    fb.innerHTML=`<span class="ok">${MS.isStreak(combo)?"🔥 ":""}${MS.plain(word)}</span>`;
     if(MS.isStreak(combo)){ setTimeout(()=>MS.sfx.streak(),200); if(!mission.storm) MS.say(word); }
   } else {
     combo=0; if(!mission.storm) lives--;
@@ -1172,7 +1242,7 @@ function draw(){ cx.clearRect(0,0,cv.width,cv.height);
 addEventListener("resize",resize); resize(); draw();
 
 renderStart();
-MS.init({ak:9, theme:"dark", accent:"#a0b4ff", startEl:document.getElementById("start"),
+MS.init({ak:9, amne:"ma", sk:9, theme:"dark", accent:"#a0b4ff", startEl:document.getElementById("start"),
   topics:Object.keys(TOPICS).map(k=>{ const m=MISSIONS.find(m=>!m.storm && m.gens.length===1 && m.gens[0]===k); return {id:k, name:TOPICS[k], color:m?m.color:""}; }),
   rules:REGLER,
   onPlay:id=>{ const i=MISSIONS.findIndex(m=>!m.storm && m.gens[0]===id); if(i>=0) startMission(i); },

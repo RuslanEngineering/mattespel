@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="../ikoner/ikon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mattespel">
+<meta name="apple-mobile-web-app-title" content="Pluggspel">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>@@TITEL@@</title>
 <meta name="claude:search" content="@@SOK@@">
@@ -76,6 +76,7 @@
   .choice:hover{border-color:var(--cyan)}
   .choice.good{background:var(--green); color:#062}
   .choice.bad{background:var(--red)}
+  .choice.long{font-size:21px; font-weight:bold; line-height:1.25; flex:1 1 100%; max-width:520px}
   .feedback{min-height:52px; margin-top:12px; font-size:19px}
   .feedback .ok{color:var(--green); font-weight:bold}
   .feedback .no{color:var(--red); font-weight:bold}
@@ -118,6 +119,7 @@
     .key{height:50px; font-size:23px}
     .choices{gap:8px; margin-top:10px}
     .choice{min-width:0; flex:1 1 40%; font-size:24px; padding:12px}
+    .choice.long{flex:1 1 100%; font-size:18px; padding:11px}
     .feedback{font-size:16px; margin-top:8px; min-height:24px}
     .result{padding:18px}
     .result .big{font-size:46px}
@@ -214,7 +216,7 @@ function pauseGame(){
 }
 function resumeTimer(){ if(mission && mission.storm && timeLeft>0 && inGame()) startTimer(); }
 function showRule(){ clearInterval(timerId); MS.openRules(curGen,{onClose:resumeTimer}); }
-function readQ(){ if(cur) MS.say(cur.q,{force:true}); }
+function readQ(){ if(cur) MS.say(cur.say||cur.q,{force:true}); }
 function renderStart(){
   document.getElementById("total").textContent=`${total()} / ${(MISSIONS.length-1)*3}`;
   document.getElementById("hi").textContent=save.hi;
@@ -266,7 +268,7 @@ function nextQ(){
   const area=document.getElementById("inputArea"); area.innerHTML="";
   if(cur.choices){
     const c=document.createElement("div"); c.className="choices";
-    cur.choices.forEach(ch=>{ const b=document.createElement("button"); b.className="choice"; b.innerHTML=ch;
+    cur.choices.forEach(ch=>{ const b=document.createElement("button"); b.className="choice"+(String(ch).replace(/<[^>]+>/g,"").length>9?" long":""); b.innerHTML=ch;
       b.onclick=()=>check(ch,b); c.appendChild(b); });
     area.appendChild(c);
   } else {
@@ -301,7 +303,7 @@ function check(val,el){
     if(!mission.storm) setTimeout(()=>MS.sfx.whoosh(),120);
     floatText(`+${gain}`, el);
     const word=MS.praise(combo);
-    fb.innerHTML=`<span class="ok">${MS.isStreak(combo)?"🔥 ":""}${word}</span>`;
+    fb.innerHTML=`<span class="ok">${MS.isStreak(combo)?"🔥 ":""}${MS.plain(word)}</span>`;
     if(MS.isStreak(combo)){ setTimeout(()=>MS.sfx.streak(),200); if(!mission.storm) MS.say(word); }
   } else {
     combo=0; if(!mission.storm) lives--;
@@ -374,7 +376,7 @@ function draw(){ cx.clearRect(0,0,cv.width,cv.height);
 addEventListener("resize",resize); resize(); draw();
 
 renderStart();
-MS.init({ak:@@AK@@, theme:"dark", accent:"@@FARG1@@", startEl:document.getElementById("start"),
+MS.init({ak:@@AK@@, amne:"@@AMNE@@", sk:@@SKJS@@, theme:"dark", accent:"@@FARG1@@", startEl:document.getElementById("start"),
   topics:Object.keys(TOPICS).map(k=>{ const m=MISSIONS.find(m=>!m.storm && m.gens.length===1 && m.gens[0]===k); return {id:k, name:TOPICS[k], color:m?m.color:""}; }),
   rules:REGLER,
   onPlay:id=>{ const i=MISSIONS.findIndex(m=>!m.storm && m.gens[0]===id); if(i>=0) startMission(i); },

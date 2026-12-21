@@ -1,6 +1,6 @@
 // Offline-stöd: sparar spelen i telefonen så att de fungerar utan internet.
 // Den här filen skapas av _källa/bygg.ps1 – ändra i _källa/mall-sw.js i stället.
-const CACHE = "mattespel-20261214-1707";
+const CACHE = "mattespel-20261221-2234";
 const FILES = [
   "./",
   "./index.html",
@@ -16,7 +16,25 @@ const FILES = [
   "./%C3%A5rskurs%206/stjarnjakten-ak6.html",
   "./%C3%A5rskurs%207/nebulosan-ak7.html",
   "./%C3%A5rskurs%208/svartahalet-ak8.html",
-  "./%C3%A5rskurs%209/galaxresan-ak9.html"
+  "./%C3%A5rskurs%209/galaxresan-ak9.html",
+  "./%C3%A5rskurs%201/ordmumset-sv-ak1.html",
+  "./%C3%A5rskurs%202/ordmumset-sv-ak2.html",
+  "./%C3%A5rskurs%203/ordmumset-sv-ak3.html",
+  "./%C3%A5rskurs%204/sprakraketen-sv-ak4.html",
+  "./%C3%A5rskurs%205/ordplaneten-sv-ak5.html",
+  "./%C3%A5rskurs%206/grammatikstjarnan-sv-ak6.html",
+  "./%C3%A5rskurs%207/spraknebulosan-sv-ak7.html",
+  "./%C3%A5rskurs%208/ordvirveln-sv-ak8.html",
+  "./%C3%A5rskurs%209/sprakgalaxen-sv-ak9.html",
+  "./%C3%A5rskurs%201/wordmunch-en-ak1.html",
+  "./%C3%A5rskurs%202/wordmunch-en-ak2.html",
+  "./%C3%A5rskurs%203/wordmunch-en-ak3.html",
+  "./%C3%A5rskurs%204/planetenglish-en-ak4.html",
+  "./%C3%A5rskurs%205/rocketwords-en-ak5.html",
+  "./%C3%A5rskurs%206/stargrammar-en-ak6.html",
+  "./%C3%A5rskurs%207/englishnebula-en-ak7.html",
+  "./%C3%A5rskurs%208/cometenglish-en-ak8.html",
+  "./%C3%A5rskurs%209/galaxyenglish-en-ak9.html"
 ];
 
 self.addEventListener("install", e => {

@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mattespel</title>
-<meta name="claude:search" content="Startsida för mattespel på svenska för årskurs 1 till 9. Välj årskurs och spela Monstermumset, Månresan, Rymdresan, Stjärnjakten, Nebulosan, Svarta hålet eller Galaxresan. Färgglada kort grupperade per stadium.">
-<meta name="description" content="Roliga mattespel för årskurs 1–9">
+<title>Pluggspel</title>
+<meta name="claude:search" content="Startsida för Pluggspel: roliga övningsspel på svenska i matte, svenska och engelska för årskurs 1 till 9. Flikar för varje ämne och färgglada kort grupperade per stadium.">
+<meta name="description" content="Roliga spel i matte, svenska och engelska för årskurs 1–9">
 <meta name="theme-color" content="#6a4fd6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikoner/ikon-192.png">
 <link rel="apple-touch-icon" href="ikoner/ikon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mattespel">
+<meta name="apple-mobile-web-app-title" content="Pluggspel">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
@@ -41,24 +41,45 @@
   .tools button:active{transform:translateY(3px)}
   .install{max-width:440px; background:rgba(255,255,255,.75); border-radius:16px; padding:12px 16px; font-size:15px; text-align:center; display:none}
   .install button{margin-top:8px; border:none; border-radius:12px; padding:10px 18px; font:inherit; font-weight:bold; background:#6a4fd6; color:#fff}
+  .logo{width:72px; height:72px; border-radius:20px; box-shadow:0 6px 16px rgba(80,50,180,.3); margin-top:4px}
+  .subjects{display:flex; gap:8px; background:rgba(255,255,255,.6); padding:6px; border-radius:20px; position:sticky; top:max(8px,env(safe-area-inset-top)); z-index:5; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px)}
+  .subjects button{border:none; border-radius:15px; padding:10px 14px; font:inherit; font-size:16px; font-weight:bold; cursor:pointer; background:transparent; color:#2a2340; touch-action:manipulation}
+  .subjects button.on{background:#fff; box-shadow:0 3px 0 rgba(0,0,0,.10)}
+  .amne{display:none; width:100%; max-width:980px; flex-direction:column; gap:6px}
+  .amne.on{display:flex}
   @media (max-width:600px){ .cards{grid-template-columns:1fr} a.card{min-height:72px; padding:12px 14px} }
 </style>
 </head>
 <body>
-  <h1>Välj ditt mattespel!</h1>
-  <p class="lead">Ett spel för varje årskurs, 1–9</p>
+  <img class="logo" src="ikoner/ikon-192.png" alt="">
+  <h1>Pluggspel</h1>
+  <p class="lead">Matte, svenska och engelska – ett spel för varje årskurs, 1–9</p>
   <div class="tools">
     <button class="main" onclick="MS.openOverview()">📊 Min statistik</button>
     <button onclick="MS.openSettings()">⚙️ Ljud och röst</button>
     <button onclick="MS.openShare()">📤 Dela appen</button>
+  </div>
+  <div class="subjects" role="tablist">
+    <button data-amne="ma" role="tab">🔢 Matte</button>
+    <button data-amne="sv" role="tab">📚 Svenska</button>
+    <button data-amne="en" role="tab">🇬🇧 Engelska</button>
   </div>
 @@KORT@@
   <div class="install" id="install"></div>
 <script>
 /*@@GEMENSAM@@*/
 MS.init({ak:0, base:"", theme:"light", accent:"#6a4fd6"});
-document.querySelectorAll("a.card[data-ak]").forEach(a=>{
-  const sp=MS.SPEL.find(s=>s.ak===+a.dataset.ak); if(!sp) return;
+/* ämnesflikar – minns senast valda ämne */
+function visaAmne(a){
+  document.querySelectorAll(".amne").forEach(x=>x.classList.toggle("on",x.dataset.amne===a));
+  document.querySelectorAll(".subjects button").forEach(b=>{ const on=b.dataset.amne===a; b.classList.toggle("on",on); b.setAttribute("aria-selected",on); });
+  try{ localStorage.setItem("pluggspel-amne",a); }catch(e){}
+}
+document.querySelectorAll(".subjects button").forEach(b=>b.onclick=()=>visaAmne(b.dataset.amne));
+let startAmne="ma"; try{ startAmne=localStorage.getItem("pluggspel-amne")||"ma"; }catch(e){}
+visaAmne(document.querySelector('.amne[data-amne="'+startAmne+'"]')?startAmne:"ma");
+document.querySelectorAll("a.card[data-sk]").forEach(a=>{
+  const sp=MS.SPEL.find(s=>String(s.sk)===a.dataset.sk); if(!sp) return;
   const p=MS.progress(sp), box=a.querySelector(".prog"); if(!box) return;
   const parts=[]; if(p.stars) parts.push(`⭐ ${p.stars}/${p.max}`); if(p.n) parts.push(`${Math.round(p.acc*100)} % rätt`);
   box.textContent=parts.join(" · ");
@@ -77,7 +98,7 @@ document.querySelectorAll("a.card[data-ak]").forEach(a=>{
   let prompt;
   addEventListener("beforeinstallprompt", e => {
     e.preventDefault(); prompt = e;
-    box.innerHTML = "📲 Installera spelen som en app på telefonen.<br><button id='inst'>Installera</button>";
+    box.innerHTML = "📲 Installera Pluggspel som en app på telefonen.<br><button id='inst'>Installera</button>";
     box.style.display = "block";
     document.getElementById("inst").onclick = async () => { prompt.prompt(); await prompt.userChoice; box.style.display = "none"; };
   });

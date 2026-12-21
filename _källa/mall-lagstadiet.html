@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="../ikoner/ikon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mattespel">
+<meta name="apple-mobile-web-app-title" content="Pluggspel">
 <title>@@TITEL@@</title>
 <meta name="claude:search" content="@@SOK@@">
 
@@ -112,6 +112,11 @@
   .food.wrong{background:radial-gradient(circle at 30% 30%, #fff, #ffb3b3 70%); opacity:.5; pointer-events:none}
   .food.fly{animation:fly .45s ease-in forwards; pointer-events:none}
   @keyframes fly{to{transform:translateY(-260px) scale(.2); opacity:0}}
+  .foods.words{gap:12px; width:100%; max-width:640px}
+  .foods.words .food{width:auto; min-width:136px; max-width:94vw; height:auto; min-height:76px; padding:14px 24px; border-radius:40px; font-size:30px; line-height:1.15}
+  .foods.words .food .emoji{font-size:26px; top:-12px; right:-4px}
+  .foods.words.stack{flex-direction:column; align-items:center; gap:14px}
+  .foods.words.stack .food{width:min(340px,86vw); min-height:64px}
 
   .speak{background:var(--yellow); color:var(--ink)}
   .confetti{position:fixed; top:-20px; font-size:28px; pointer-events:none; animation:fall linear forwards; z-index:50}
@@ -149,6 +154,7 @@
     .foods{gap:10px; flex-wrap:nowrap}
     .food{width:96px; height:96px; font-size:30px}
     .food .emoji{font-size:26px; top:-10px; right:-4px}
+    .foods.words .food{width:auto; min-width:100px; height:auto; min-height:62px; font-size:23px; padding:12px 18px}
     .dot{width:14px; height:14px}
     .btn{font-size:19px; padding:12px 18px}
     .btn.small{font-size:16px; padding:9px 14px}
@@ -164,7 +170,7 @@
 
 <!-- START -->
 <section id="start" class="screen active">
-  <h1>Monster<span>mumset</span></h1>
+  <h1>@@NAMN1@@<span>@@NAMN2@@</span></h1>
   <div class="sub">@@UNDER@@</div>
   <div class="monster" id="m0"><div class="hat" data-hat></div><div class="horn l"></div><div class="horn r"></div><div class="body"></div><div class="eye l"></div><div class="eye r"></div><div class="mouth"></div></div>
   <div class="totals" id="totals"></div>
@@ -321,6 +327,8 @@ function nextQ(){
     opts=shuffle([...set]);
   }
   const f=document.getElementById("foods"); f.innerHTML="";
+  /* ord i stället för tal: bredare, ovala knappar */
+  f.className="foods"+(opts.some(o=>String(o).replace(/<[^>]+>/g,"").length>3)?" words"+(opts.some(o=>String(o).replace(/<[^>]+>/g,"").length>8)?" stack":""):"");
   opts.forEach(o=>{
     const b=document.createElement("button"); b.className="food";
     b.innerHTML=`<span class="emoji">${pick(FOODS)}</span>${o}`;
@@ -361,7 +369,7 @@ function answer(o,btn){
     sBad(); btn.classList.add("wrong");
     m.className="monster no"; setTimeout(()=>m.className="monster open look-up",450);
     const hint=document.getElementById("hint");
-    hint.textContent = cur.hint || (cur.dots ? "Försök igen – titta på prickarna!" : "Nästan! Försök igen.");
+    hint.textContent = (cur.hint&&MS.plain(cur.hint.replace(/<[^>]+>/g,""))) || (cur.dots ? "Försök igen – titta på prickarna!" : "Nästan! Försök igen.");
     const rb=document.createElement("button"); rb.className="ms-rulebtn"; rb.textContent="📖 Regel";
     rb.onclick=()=>MS.openRules(WORLDS[currentWorld].id); hint.appendChild(rb);
     renderDots(true);
@@ -418,7 +426,7 @@ function clockSVG(h,m){
     <circle cx="${cx}" cy="${cy}" r="6" fill="#3b2a4a"/></svg>`;
 }
 renderStart();
-MS.init({ak:@@AK@@, theme:"light", accent:"@@FARG@@", startEl:document.getElementById("start"),
+MS.init({ak:@@AK@@, amne:"@@AMNE@@", sk:@@SKJS@@, theme:"light", accent:"@@FARG@@", startEl:document.getElementById("start"),
   topics:WORLDS.map(w=>({id:w.id, name:w.name, icon:w.icon})), rules:REGLER,
   onPlay:id=>{ const i=WORLDS.findIndex(w=>w.id===id); if(i>=0) startWorld(i); },
   onBack:()=>{ if(document.getElementById("game").classList.contains("active")) quit(); else show("start"); }});

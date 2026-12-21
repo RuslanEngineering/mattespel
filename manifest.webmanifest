@@ -1,7 +1,7 @@
 {
-  "name": "Mattespel",
-  "short_name": "Mattespel",
-  "description": "Roliga mattespel för årskurs 1–9",
+  "name": "Pluggspel",
+  "short_name": "Pluggspel",
+  "description": "Roliga spel i matte, svenska och engelska för årskurs 1–9",
   "lang": "sv",
   "start_url": "./index.html",
   "scope": "./",
@@ -10,7 +10,18 @@
   "background_color": "#ffe9c7",
   "theme_color": "#6a4fd6",
   "icons": [
-    { "src": "ikoner/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "ikoner/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
-  ]
+    {
+      "src": "ikoner/ikon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "ikoner/ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./index.html"
 }

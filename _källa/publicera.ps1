@@ -1,6 +1,6 @@
 ﻿# Bygger alla spel och laddar upp till GitHub Pages.
 # Kor fran mappen Matte:  powershell -ExecutionPolicy Bypass -File .\_kalla\publicera.ps1 "Vad som andrats"
-param([string]$Meddelande = "Uppdaterade mattespelen")
+param([string]$Meddelande = "Uppdaterade Pluggspel")
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
