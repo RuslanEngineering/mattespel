@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pluggspel</title>
-<meta name="claude:search" content="Startsida för Pluggspel: roliga övningsspel på svenska i matte, svenska och engelska för årskurs 1 till 9. Flikar för varje ämne och färgglada kort grupperade per stadium.">
-<meta name="description" content="Roliga spel i matte, svenska och engelska för årskurs 1–9">
+<meta name="claude:search" content="Startsida för Pluggspel: roliga övningsspel på svenska i matte, svenska, engelska och geografi för årskurs 1 till 9. Flikar för varje ämne och färgglada kort grupperade per stadium.">
+<meta name="description" content="Roliga spel i matte, svenska, engelska och geografi för årskurs 1–9">
 <meta name="theme-color" content="#6a4fd6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikoner/ikon-192.png">
@@ -47,13 +47,13 @@
   .subjects button.on{background:#fff; box-shadow:0 3px 0 rgba(0,0,0,.10)}
   .amne{display:none; width:100%; max-width:980px; flex-direction:column; gap:6px}
   .amne.on{display:flex}
-  @media (max-width:600px){ .cards{grid-template-columns:1fr} a.card{min-height:72px; padding:12px 14px} }
+  @media (max-width:600px){ .subjects{gap:4px; width:100%} .subjects button{flex:1 1 0; min-width:0; padding:9px 4px; font-size:14px} .cards{grid-template-columns:1fr} a.card{min-height:72px; padding:12px 14px} }
 </style>
 </head>
 <body>
   <img class="logo" src="ikoner/ikon-192.png" alt="">
   <h1>Pluggspel</h1>
-  <p class="lead">Matte, svenska och engelska – ett spel för varje årskurs, 1–9</p>
+  <p class="lead">Matte, svenska, engelska och geografi – ett spel för varje årskurs, 1–9</p>
   <div class="tools">
     <button class="main" onclick="MS.openOverview()">📊 Min statistik</button>
     <button onclick="MS.openSettings()">⚙️ Ljud och röst</button>
@@ -63,6 +63,7 @@
     <button data-amne="ma" role="tab">🔢 Matte</button>
     <button data-amne="sv" role="tab">📚 Svenska</button>
     <button data-amne="en" role="tab">🇬🇧 Engelska</button>
+    <button data-amne="ge" role="tab">🌍 Geografi</button>
   </div>
 @@KORT@@
   <div class="install" id="install"></div>

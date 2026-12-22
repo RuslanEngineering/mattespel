@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b1f">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../ikoner/ikon-192.png">
+<link rel="apple-touch-icon" href="../ikoner/ikon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pluggspel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Kartraketen – geografi för åk 4</title>
+<meta name="claude:search" content="Geografispel för årskurs 4 där eleven flyger en raket genom att svara rätt. Svenska städer på karta, landskap, sjöar och älvar, naturresurser, kartskala och Norden, plus en blixtomgång.">
+
+<style>
+  :root{ --ink:#eaf2ff; --muted:#9fb3d9; --panel:rgba(20,28,60,.82); --line:rgba(140,170,255,.25);
+         --cyan:#8ff0a4; --pink:#2fa8d8; --green:#4be38b; --red:#ff5c6c; --gold:#ffd25a; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; height:100%}
+  body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; color:var(--ink); background:#070b1f; overflow-x:hidden}
+  #stars{position:fixed; inset:0; z-index:0}
+  .screen{position:relative; z-index:1; display:none; min-height:100vh; min-height:100dvh; padding:18px; flex-direction:column; align-items:center}
+  .screen.active{display:flex}
+  h1{font-size:clamp(34px,7vw,60px); margin:10px 0 0; letter-spacing:2px; text-align:center;
+     background:linear-gradient(90deg,var(--cyan),var(--pink)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .sub{color:var(--muted); font-size:18px; margin:6px 0 18px; text-align:center}
+  .btn{border:none; border-radius:14px; padding:12px 20px; font:inherit; font-size:19px; font-weight:bold; cursor:pointer;
+       color:#071028; background:var(--cyan); box-shadow:0 5px 0 rgba(0,0,0,.35); transition:transform .08s}
+  .btn:active{transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .btn.pink{background:var(--pink); color:#fff}
+  .btn.ghost{background:rgba(255,255,255,.1); color:var(--ink); border:1px solid var(--line)}
+  .row{display:flex; gap:12px; justify-content:center; flex-wrap:wrap}
+
+  .pilot{display:flex; gap:10px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px 14px; margin-bottom:16px; font-size:17px}
+  .rank{color:var(--gold); font-weight:bold}
+
+  .planets{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; width:100%; max-width:980px}
+  .planet{background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:16px; cursor:pointer; display:flex; gap:14px; align-items:center; transition:transform .12s, border-color .12s}
+  .planet:hover{transform:translateY(-3px); border-color:var(--cyan)}
+  .orb{width:64px; height:64px; border-radius:50%; flex:none; box-shadow:inset -10px -10px 0 rgba(0,0,0,.25), 0 0 24px rgba(255,255,255,.12)}
+  .planet .name{font-size:21px; font-weight:bold}
+  .planet .desc{color:var(--muted); font-size:15px; margin:2px 0 4px}
+  .planet .st{font-size:18px; letter-spacing:2px}
+  .planet.storm{border-color:rgba(255,95,162,.6)}
+
+  /* spel */
+  .hud{width:100%; max-width:820px; display:flex; align-items:center; gap:12px; justify-content:space-between; font-size:19px}
+  .hud .lives{font-size:22px; letter-spacing:3px}
+  .hud .combo{color:var(--gold); font-weight:bold; min-width:70px; text-align:right}
+  .track{position:relative; width:100%; max-width:820px; height:56px; margin:10px 0; border-bottom:2px dashed var(--line)}
+  .track .rocket{position:absolute; left:0; bottom:4px; font-size:38px; transition:left .5s cubic-bezier(.3,1.4,.6,1); transform:rotate(45deg)}
+  .track .goal{position:absolute; right:0; bottom:0; width:48px; height:48px; border-radius:50%}
+  .timer{width:100%; max-width:820px; height:10px; background:rgba(255,255,255,.1); border-radius:6px; overflow:hidden; display:none}
+  .timer div{height:100%; background:linear-gradient(90deg,var(--pink),var(--gold)); width:100%}
+  .card{position:relative; width:100%; max-width:820px; background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:22px; text-align:center; margin-top:8px}
+  .readq{position:absolute; top:10px; right:10px; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--ink); font-size:18px; cursor:pointer}
+  .ms-rule .frac span:first-child,.ms-ex .frac span:first-child{border-bottom-width:2px}
+  .topic{color:var(--muted); font-size:15px; text-transform:uppercase; letter-spacing:2px}
+  .q{font-size:clamp(28px,6vw,48px); font-weight:bold; margin:10px 0; line-height:1.3}
+  .q.text{font-size:clamp(20px,3.6vw,27px); font-weight:normal; line-height:1.45}
+  .frac{display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; margin:0 4px; line-height:1.05}
+  .frac span:first-child{border-bottom:3px solid currentColor; padding:0 4px}
+  .answerbox{display:inline-block; min-width:160px; padding:8px 16px; font-size:34px; font-weight:bold; border-radius:12px;
+             background:rgba(0,0,0,.35); border:2px solid var(--cyan); min-height:58px}
+  .answerbox.bad{border-color:var(--red); animation:shake .35s}
+  .answerbox.good{border-color:var(--green)}
+  @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .keypad{display:grid; grid-template-columns:repeat(4,72px); gap:10px; justify-content:center; margin-top:16px}
+  .key{height:60px; font-size:26px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.08); color:var(--ink); font-weight:bold; cursor:pointer; font-family:inherit}
+  .key:active{background:rgba(255,255,255,.2)}
+  .key.ok{background:var(--green); color:#062; grid-row:span 2; height:auto}
+  .choices{display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:16px}
+  .choice{min-width:140px; padding:14px 18px; font-size:28px; font-weight:bold; border-radius:16px; border:2px solid var(--line); background:rgba(255,255,255,.08); color:var(--ink); cursor:pointer; font-family:inherit}
+  .choice:hover{border-color:var(--cyan)}
+  .choice.good{background:var(--green); color:#062}
+  .choice.bad{background:var(--red)}
+  .choice.long{font-size:21px; font-weight:bold; line-height:1.25; flex:1 1 100%; max-width:520px}
+  .feedback{min-height:52px; margin-top:12px; font-size:19px}
+  .feedback .ok{color:var(--green); font-weight:bold}
+  .feedback .no{color:var(--red); font-weight:bold}
+  .float{position:fixed; font-size:28px; font-weight:bold; color:var(--gold); pointer-events:none; animation:up 1s ease-out forwards; z-index:9}
+  @keyframes up{to{transform:translateY(-70px); opacity:0}}
+
+  .result{background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:26px; max-width:560px; width:100%; text-align:center}
+  .result .big{font-size:58px; letter-spacing:6px}
+  .result p{font-size:20px}
+  .bigrocket{font-size:90px; margin:10px; animation:launch 1.6s ease-in-out infinite}
+  @keyframes launch{50%{transform:translateY(-16px)}}
+
+  /* Telefon */
+  .screen{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .hud > *{white-space:nowrap}
+  button{touch-action:manipulation}
+  @media (max-width:600px){
+    h1{font-size:34px}
+    .sub{font-size:15px; margin:4px 0 12px}
+    .pilot{flex-wrap:wrap; justify-content:center; gap:4px 14px; font-size:15px; padding:8px 12px; margin-bottom:12px}
+    .planets{grid-template-columns:1fr 1fr; gap:10px}
+    .planet{flex-direction:column; text-align:center; gap:6px; padding:12px 8px; border-radius:16px}
+    .orb{width:46px; height:46px}
+    .planet .name{font-size:17px}
+    .planet .desc{font-size:13px}
+    .planet .st{font-size:15px}
+    .planet.storm{grid-column:1/-1}
+    .hud{font-size:16px; gap:6px}
+    .hud .btn{padding:8px 12px; font-size:16px}
+    .hud .lives{font-size:17px; letter-spacing:1px}
+    .hud .combo{min-width:48px}
+    .track{height:42px; margin:6px 0}
+    .track .rocket{font-size:28px}
+    .track .goal{width:36px; height:36px}
+    .card{padding:12px; border-radius:18px}
+    .q{margin:6px 0}
+    .q.text{font-size:18px}
+    .answerbox{font-size:28px; min-height:50px; padding:6px 12px; min-width:140px}
+    .keypad{grid-template-columns:repeat(4,minmax(0,64px)); gap:8px; margin-top:10px}
+    .key{height:50px; font-size:23px}
+    .choices{gap:8px; margin-top:10px}
+    .choice{min-width:0; flex:1 1 40%; font-size:24px; padding:12px}
+    .choice.long{flex:1 1 100%; font-size:18px; padding:11px}
+    .feedback{font-size:16px; margin-top:8px; min-height:24px}
+    .result{padding:18px}
+    .result .big{font-size:46px}
+    .bigrocket{font-size:64px}
+  }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<!-- START -->
+<section id="start" class="screen active">
+  <h1>🗺️ KARTRAKETEN</h1>
+  <div class="sub">Flyg över Sverige och Norden!</div>
+  <div class="pilot">
+    <span>👩‍🚀 Pilotgrad: <span class="rank" id="rank"></span></span>
+    <span>⭐ <b id="total"></b></span>
+    <span>☄️ Rekord: <b id="hi"></b></span>
+  </div>
+  <div class="planets" id="planets"></div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen">
+  <div class="hud">
+    <button class="btn ghost" onclick="pauseGame()" aria-label="Paus">⏸</button>
+    <div class="lives" id="lives"></div>
+    <div id="points">0 p</div>
+    <div class="combo" id="combo"></div>
+  </div>
+  <div class="track" id="track"><div class="goal" id="goal"></div><div class="rocket" id="rocket">🚀</div></div>
+  <div class="timer" id="timer"><div id="timerBar"></div></div>
+  <div class="card">
+    <button class="readq" onclick="readQ()" aria-label="Läs upp frågan">🔊</button>
+    <div class="topic" id="topic"></div>
+    <div class="q" id="q"></div>
+    <div id="inputArea"></div>
+    <div class="feedback" id="fb"></div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="result" class="screen">
+  <div class="bigrocket" id="resIcon">🚀</div>
+  <div class="result">
+    <h1 id="resTitle" style="font-size:38px"></h1>
+    <div class="big" id="resStars"></div>
+    <p id="resText"></p>
+    <div class="row">
+      <button class="btn" onclick="startMission(missionIdx)">Försök igen</button>
+      <button class="btn ghost" onclick="toStart()">Till basen</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" onclick="MS.openStats()">📊 Statistik</button>
+      <button class="btn ghost" onclick="MS.openRules(mission.storm?null:mission.gens[0])">📖 Regler</button>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ---------- Hjälpare ---------- */
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[rnd(0,a.length-1)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const r2=n=>Math.round(n*1000)/1000;
+const fmt=n=>String(r2(n)).replace(".",",").replace("-","−");
+const frac=(a,b)=>`<span class="frac"><span>${a}</span><span>${b}</span></span>`;
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+
+/* ====== Gemensam modul för alla spel i Pluggspel (matte, svenska, engelska, geografi): ljud, röst, statistik, regler och navigation ====== */
+const MS = (() => {
+const SPEL = [
+  {ak:1,amne:"ma",sk:1,spel:"Monstermumset",emoji:"🐣",href:"%C3%A5rskurs%201/monstermumset-ak1.html",key:"mumsi1",max:21},
+  {ak:2,amne:"ma",sk:2,spel:"Monstermumset",emoji:"🧡",href:"%C3%A5rskurs%202/monstermumset-ak2.html",key:"mumsi2",max:21},
+  {ak:3,amne:"ma",sk:3,spel:"Monstermumset",emoji:"👾",href:"%C3%A5rskurs%203/monstermumset-ak3.html",key:"mumsi",max:21},
+  {ak:4,amne:"ma",sk:4,spel:"Månresan",emoji:"🌙",href:"%C3%A5rskurs%204/manresan-ak4.html",key:"manresan4",max:18},
+  {ak:5,amne:"ma",sk:5,spel:"Rymdresan",emoji:"🚀",href:"%C3%A5rskurs%205/rymdresan-ak5.html",key:"rymdresan",max:18},
+  {ak:6,amne:"ma",sk:6,spel:"Stjärnjakten",emoji:"🌠",href:"%C3%A5rskurs%206/stjarnjakten-ak6.html",key:"stjarnjakten6",max:18},
+  {ak:7,amne:"ma",sk:7,spel:"Nebulosan",emoji:"🌌",href:"%C3%A5rskurs%207/nebulosan-ak7.html",key:"nebulosan7",max:18},
+  {ak:8,amne:"ma",sk:8,spel:"Svarta hålet",emoji:"🕳️",href:"%C3%A5rskurs%208/svartahalet-ak8.html",key:"svartahalet8",max:18},
+  {ak:9,amne:"ma",sk:9,spel:"Galaxresan",emoji:"🛸",href:"%C3%A5rskurs%209/galaxresan-ak9.html",key:"galaxresan9",max:18},
+  {ak:1,amne:"sv",sk:"sv1",spel:"Ordmumset",emoji:"🔤",href:"%C3%A5rskurs%201/ordmumset-sv-ak1.html",key:"pluggspel-sv1",max:21},
+  {ak:2,amne:"sv",sk:"sv2",spel:"Ordmumset",emoji:"✏️",href:"%C3%A5rskurs%202/ordmumset-sv-ak2.html",key:"pluggspel-sv2",max:21},
+  {ak:3,amne:"sv",sk:"sv3",spel:"Ordmumset",emoji:"📖",href:"%C3%A5rskurs%203/ordmumset-sv-ak3.html",key:"pluggspel-sv3",max:21},
+  {ak:4,amne:"sv",sk:"sv4",spel:"Språkraketen",emoji:"🛰️",href:"%C3%A5rskurs%204/sprakraketen-sv-ak4.html",key:"pluggspel-sv4",max:18},
+  {ak:5,amne:"sv",sk:"sv5",spel:"Ordplaneten",emoji:"🪐",href:"%C3%A5rskurs%205/ordplaneten-sv-ak5.html",key:"pluggspel-sv5",max:18},
+  {ak:6,amne:"sv",sk:"sv6",spel:"Grammatikstjärnan",emoji:"⭐",href:"%C3%A5rskurs%206/grammatikstjarnan-sv-ak6.html",key:"pluggspel-sv6",max:18},
+  {ak:7,amne:"sv",sk:"sv7",spel:"Språknebulosan",emoji:"🌀",href:"%C3%A5rskurs%207/spraknebulosan-sv-ak7.html",key:"pluggspel-sv7",max:18},
+  {ak:8,amne:"sv",sk:"sv8",spel:"Ordvirveln",emoji:"🌪️",href:"%C3%A5rskurs%208/ordvirveln-sv-ak8.html",key:"pluggspel-sv8",max:18},
+  {ak:9,amne:"sv",sk:"sv9",spel:"Språkgalaxen",emoji:"✨",href:"%C3%A5rskurs%209/sprakgalaxen-sv-ak9.html",key:"pluggspel-sv9",max:18},
+  {ak:1,amne:"en",sk:"en1",spel:"Wordmunch",emoji:"🐶",href:"%C3%A5rskurs%201/wordmunch-en-ak1.html",key:"pluggspel-en1",max:18},
+  {ak:2,amne:"en",sk:"en2",spel:"Wordmunch",emoji:"🎈",href:"%C3%A5rskurs%202/wordmunch-en-ak2.html",key:"pluggspel-en2",max:18},
+  {ak:3,amne:"en",sk:"en3",spel:"Wordmunch",emoji:"🦁",href:"%C3%A5rskurs%203/wordmunch-en-ak3.html",key:"pluggspel-en3",max:18},
+  {ak:4,amne:"en",sk:"en4",spel:"Planet English",emoji:"🌍",href:"%C3%A5rskurs%204/planetenglish-en-ak4.html",key:"pluggspel-en4",max:18},
+  {ak:5,amne:"en",sk:"en5",spel:"Rocket Words",emoji:"🎯",href:"%C3%A5rskurs%205/rocketwords-en-ak5.html",key:"pluggspel-en5",max:18},
+  {ak:6,amne:"en",sk:"en6",spel:"Star Grammar",emoji:"💫",href:"%C3%A5rskurs%206/stargrammar-en-ak6.html",key:"pluggspel-en6",max:18},
+  {ak:7,amne:"en",sk:"en7",spel:"English Nebula",emoji:"🔭",href:"%C3%A5rskurs%207/englishnebula-en-ak7.html",key:"pluggspel-en7",max:18},
+  {ak:8,amne:"en",sk:"en8",spel:"Comet English",emoji:"☄️",href:"%C3%A5rskurs%208/cometenglish-en-ak8.html",key:"pluggspel-en8",max:18},
+  {ak:9,amne:"en",sk:"en9",spel:"Galaxy English",emoji:"👽",href:"%C3%A5rskurs%209/galaxyenglish-en-ak9.html",key:"pluggspel-en9",max:18},
+  {ak:1,amne:"ge",sk:"ge1",spel:"Kartmumset",emoji:"🏔️",href:"%C3%A5rskurs%201/kartmumset-ge-ak1.html",key:"pluggspel-ge1",max:18},
+  {ak:2,amne:"ge",sk:"ge2",spel:"Kartmumset",emoji:"🧭",href:"%C3%A5rskurs%202/kartmumset-ge-ak2.html",key:"pluggspel-ge2",max:18},
+  {ak:3,amne:"ge",sk:"ge3",spel:"Kartmumset",emoji:"🚩",href:"%C3%A5rskurs%203/kartmumset-ge-ak3.html",key:"pluggspel-ge3",max:18},
+  {ak:4,amne:"ge",sk:"ge4",spel:"Kartraketen",emoji:"🗺️",href:"%C3%A5rskurs%204/kartraketen-ge-ak4.html",key:"pluggspel-ge4",max:18},
+  {ak:5,amne:"ge",sk:"ge5",spel:"Europaresan",emoji:"🏰",href:"%C3%A5rskurs%205/europaresan-ge-ak5.html",key:"pluggspel-ge5",max:18},
+  {ak:6,amne:"ge",sk:"ge6",spel:"Världsresan",emoji:"🌏",href:"%C3%A5rskurs%206/varldsresan-ge-ak6.html",key:"pluggspel-ge6",max:18},
+  {ak:7,amne:"ge",sk:"ge7",spel:"Vulkanresan",emoji:"🌋",href:"%C3%A5rskurs%207/vulkanresan-ge-ak7.html",key:"pluggspel-ge7",max:18},
+  {ak:8,amne:"ge",sk:"ge8",spel:"Storstadsresan",emoji:"🌆",href:"%C3%A5rskurs%208/storstadsresan-ge-ak8.html",key:"pluggspel-ge8",max:18},
+  {ak:9,amne:"ge",sk:"ge9",spel:"Framtidsresan",emoji:"♻️",href:"%C3%A5rskurs%209/framtidsresan-ge-ak9.html",key:"pluggspel-ge9",max:18}
+];
+const AMNEN = {ma:{n:"Matte", e:"🔢", regler:"Matteregler"}, sv:{n:"Svenska", e:"📚", regler:"Svenskaregler"}, en:{n:"Engelska", e:"🇬🇧", regler:"Engelskaregler"}, ge:{n:"Geografi", e:"🌍", regler:"Geografifakta"}};
+const AM = sp => AMNEN[(sp||C).amne||"ma"];
+const LS = {
+  get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+};
+const SKEY="mattespel-installningar", STKEY="mattespel-statistik";
+const S=Object.assign({sfx:true, voice:true, rate:1, voiceName:"", autoRead:{}, char:"auto", mix:false}, LS.get(SKEY,{}));
+if(!S.autoRead || typeof S.autoRead!=="object") S.autoRead={};
+const saveS=()=>LS.set(SKEY,S);
+const C={ak:0, amne:"ma", sk:null, base:"../", theme:"light", accent:"#6a4fd6", topics:[], rules:{}, onPlay:null, onBack:null, startEl:null};
+const el=h=>{ const t=document.createElement("template"); t.innerHTML=h.trim(); return t.content.firstElementChild; };
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const any=a=>a[Math.floor(Math.random()*a.length)];
+const midi=m=>440*Math.pow(2,(m-69)/12);
+const pct=p=>Math.round(p*100)+" %";
+const secs=ms=>(ms/1000).toFixed(1).replace(".",",")+" s";
+
+/* ---------- Ljud (syntes, inga ljudfiler) ---------- */
+let ac=null, master, wet;
+function ctx(){
+  if(!ac){
+    const A=window.AudioContext||window.webkitAudioContext; if(!A) return null;
+    ac=new A(); master=ac.createGain(); master.gain.value=.55;
+    const comp=ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
+    wet=ac.createGain(); const dl=ac.createDelay(1), fb=ac.createGain(), out=ac.createGain();
+    dl.delayTime.value=.17; fb.gain.value=.28; out.gain.value=.3;
+    wet.connect(master); wet.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(out); out.connect(master);
+  }
+  /* iOS sätter ljudmotorn i "interrupted" efter bakgrund/samtal – väck den i alla lägen utom "running" */
+  if(ac.state!=="running"){ try{ const p=ac.resume(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
+  return ac;
+}
+/* Väck ljudet vid varje tryck (iOS kräver en användarhandling) och när appen kommer tillbaka från bakgrunden */
+function unlockAudio(){
+  try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){}   /* iOS 17+: spela även när ljudlös-knappen är på */
+  if(ac && ac.state!=="running"){
+    try{ ac.resume().catch(()=>{}); }catch(e){}
+    /* hjälper den inte: bygg en ny ljudmotor nästa gång ett ljud spelas */
+    setTimeout(()=>{ if(ac && ac.state!=="running"){ try{ ac.close(); }catch(e){} ac=null; } },400);
+  }
+  if(window.speechSynthesis && speechSynthesis.paused){ try{ speechSynthesis.resume(); }catch(e){} }
+}
+["pointerdown","touchend","keydown"].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) unlockAudio(); });
+addEventListener("pageshow",unlockAudio);
+function tone(f,t,dur,o={}){
+  const type=o.type||"sine", vol=o.vol||.2, att=o.att||.006;
+  const osc=ac.createOscillator(), g=ac.createGain(); let node=osc;
+  osc.type=type; osc.frequency.setValueAtTime(f,t);
+  if(o.to) osc.frequency.exponentialRampToValueAtTime(o.to,t+dur);
+  if(o.vib){ const l=ac.createOscillator(), lg=ac.createGain(); l.frequency.value=o.vib; lg.gain.value=f*.025; l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t+dur+.05); }
+  if(o.lp){ const b=ac.createBiquadFilter(); b.type="lowpass"; b.frequency.value=o.lp; osc.connect(b); node=b; }
+  node.connect(g); g.connect(o.echo===false?master:wet);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+att); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  osc.start(t); osc.stop(t+dur+.03);
+}
+function bell(m,t,dur,vol){ const f=midi(m); tone(f,t,dur,{vol}); tone(f*2,t,dur*.6,{vol:vol*.3}); tone(f*3,t,dur*.35,{type:"triangle",vol:vol*.1}); }
+function noise(t,dur,o){
+  const n=Math.floor(ac.sampleRate*dur), b=ac.createBuffer(1,n,ac.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
+  const s=ac.createBufferSource(); s.buffer=b;
+  const f=ac.createBiquadFilter(); f.type=o.type||"bandpass"; f.Q.value=o.q||1;
+  f.frequency.setValueAtTime(o.from,t); f.frequency.exponentialRampToValueAtTime(o.to,t+dur);
+  const g=ac.createGain(); g.gain.setValueAtTime(o.vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t+dur);
+}
+function play(fn){ if(!S.sfx) return; try{ if(!ctx()) return; fn(ac.currentTime+.02); }catch(e){} }
+const PENTA=[0,2,4,7,9,12,14,16,19,21];
+const sfx={
+  tap(){ play(t=>tone(1400,t,.05,{type:"triangle",vol:.05,echo:false})); },
+  good(streak){ play(t=>{ const b=72+Math.min(Math.max((streak||1)-1,0),7);
+    [0,4,7].forEach((s,i)=>bell(b+s,t+i*.065,.45,.18));
+    if(streak>=3) for(let i=0;i<4;i++) bell(b+24+any(PENTA),t+.2+i*.05,.25,.05); }); },
+  bad(){ play(t=>{ tone(330,t,.28,{to:170,vol:.25,echo:false}); tone(247,t+.13,.32,{type:"triangle",to:130,vol:.16,echo:false}); }); },
+  chomp(){ play(t=>{ for(let i=0;i<3;i++) noise(t+i*.12,.07,{vol:.35,from:1200,to:250,type:"lowpass"}); }); },
+  whoosh(){ play(t=>noise(t,.45,{vol:.2,from:300,to:2600,q:.9})); },
+  streak(){ play(t=>{ tone(392,t,.35,{type:"square",to:1568,vol:.05,lp:2800}); [0,4,7,12].forEach((s,i)=>bell(79+s,t+.25+i*.07,.4,.12)); }); },
+  win(){ play(t=>{ const m=[72,76,79,84,79,84], d=[.12,.12,.12,.24,.12,.5]; let x=t;
+    m.forEach((n,i)=>{ tone(midi(n),x,d[i]+.15,{type:"triangle",vol:.16}); tone(midi(n-12),x,d[i]+.1,{vol:.1}); x+=d[i]; });
+    [76,79,84].forEach(n=>tone(midi(n),x,.9,{vol:.08}));
+    for(let i=0;i<8;i++) bell(84+any(PENTA),t+.3+i*.09,.3,.05); }); },
+  lose(){ play(t=>{ [67,66,65].forEach((n,i)=>tone(midi(n),t+i*.32,.3,{type:"sawtooth",vol:.1,lp:1400,echo:false}));
+    tone(midi(64),t+.96,.9,{type:"sawtooth",vol:.1,lp:1200,vib:6,echo:false}); }); },
+  unlock(){ play(t=>{ tone(523,t,.5,{type:"triangle",to:2093,vol:.08}); [84,88,91,96].forEach((n,i)=>bell(n,t+.35+i*.08,.6,.12)); }); },
+  tick(){ play(t=>tone(1000,t,.06,{type:"square",vol:.05,echo:false,lp:3000})); }
+};
+
+/* ---------- Röst ---------- */
+const synth=window.speechSynthesis;
+let voices=[];
+/* Röster identifieras med voiceURI: iOS har t.ex. två röster som båda heter "Alva" (standard och förbättrad). */
+const vKey=v=>v.voiceURI||v.name;
+function vQuality(v){
+  const s=(v.voiceURI||"")+" "+v.name;
+  if(/premium/i.test(s)) return "Premium";
+  if(/enhanced|förbättrad|natural|neural|online/i.test(s)) return "Förbättrad";
+  if(/compact|kompakt/i.test(s)) return "Standard";
+  if(/siri/i.test(s)) return "Siri";
+  return "";
+}
+function vLabel(v){
+  const base=v.name.replace(/\s*\((enhanced|premium|förbättrad|compact)\)\s*/ig,"").replace(/^Microsoft\s+|\s*-\s*Swedish.*$/ig,"");
+  const q=vQuality(v);
+  return base+(q?` (${q})`:"")+(v.localService===false?" ☁️":"");
+}
+function loadVoices(){ if(synth) try{
+  const seen=new Set(), all=synth.getVoices();
+  voices=all.filter(v=>/^sv/i.test((v.lang||"").replace("_","-"))).filter(v=>{ const k=vKey(v); if(seen.has(k)) return false; seen.add(k); return true; });
+  enVoices=all.filter(v=>/^en/i.test(v.lang||""));
+}catch(e){} }
+/* Engelsk röst för text inom «…» – helst brittisk, annars amerikansk, högsta kvalitet först */
+let enVoices=[];
+function enVoice(){
+  if(!enVoices.length) loadVoices();
+  if(!enVoices.length) return null;
+  const q={Premium:6,"Förbättrad":5,Siri:3,"":1,Standard:0};
+  const score=v=>(q[vQuality(v)]||0)+(/en[-_]GB/i.test(v.lang)?3:/en[-_]US/i.test(v.lang)?2:0)+(/google/i.test(v.name)?2:0)+(v.localService===false?0:1);
+  return enVoices.slice().sort((a,b)=>score(b)-score(a))[0];
+}
+if(synth){ loadVoices(); if(synth.addEventListener) synth.addEventListener("voiceschanged",loadVoices); else synth.onvoiceschanged=loadVoices; }
+function rankedVoices(){
+  if(!voices.length) loadVoices();
+  const q={Premium:6,"Förbättrad":5,Siri:3,"":1,Standard:0};
+  const score=v=>(q[vQuality(v)]||0)+(/google/i.test(v.name)?2:0)+(/sofie|alva|klara|hillevi|mattias|oskar/i.test(v.name)?1:0);
+  return voices.slice().sort((a,b)=>score(b)-score(a));
+}
+/* iPhone/iPad: Safari visar bara standardrösterna för webbsidor. Sätts ingen röst alls används
+   i stället den svenska röst man valt under Inställningar → Hjälpmedel → Talat innehåll → Röster. */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function bestVoice(alt){
+  const list=rankedVoices();
+  const chosen=list.find(v=>vKey(v)===S.voiceName)||list.find(v=>v.name===S.voiceName);
+  if(IOS && !chosen && !(alt && list.length>1)) return null;
+  const main=chosen||list[0]||null;
+  if(alt && main && list.length>1){
+    /* helst en röst med annat namn, annars en annan kvalitet av samma */
+    const other=list.find(v=>v.name!==main.name)||list.find(v=>v!==main);
+    return other||main;
+  }
+  return main;
+}
+/* Röstkaraktärer: samma röst med olika tonhöjd (p) och tempo (r). alt = använd en annan svensk röst om enheten har flera. */
+const CHARS=[
+  {id:"auto",   e:"🎮", n:"Spelets egen",  d:"Mumsi i åk 1–3, Rymdpiloten i åk 4–9"},
+  {id:"vanlig", e:"🙂", n:"Berättaren",    p:1,   r:1,    s:"Hej! Nu pluggar vi tillsammans."},
+  {id:"mumsi",  e:"👾", n:"Mumsi",         p:1.6, r:1.05, s:"Mums! Jag älskar att plugga. Mata mig med rätt svar!"},
+  {id:"mus",    e:"🐭", n:"Pipmusen",      p:2,   r:1.2,  s:"Pip pip! Tre plus fyra är sju. Ost åt alla!"},
+  {id:"pilot",  e:"👩‍🚀", n:"Rymdpiloten", p:1.1, r:1.08, alt:1, s:"Rymdpiloten här. Kurs mot nästa planet, tio sekunder kvar!"},
+  {id:"robot",  e:"🤖", n:"Roboten",       p:0.4, r:0.85, s:"Bip bop. Beräkning klar. Svaret är fyrtiotvå."},
+  {id:"troll",  e:"🧙", n:"Trollkarlen",   p:0.65,r:0.82, alt:1, s:"Abrakadabra! Med magiska multiplikationen blir sex gånger sju fyrtiotvå."},
+  {id:"bjorn",  e:"🐻", n:"Brumbjörnen",   p:0.15,r:0.75, alt:1, s:"Brum brum. Jag har tio honungsburkar och äter tre. Då är sju kvar."},
+  {id:"spoke",  e:"👻", n:"Spöket",        p:0.9, r:0.6,  s:"Buuu! Vågar du räkna med mig i mörkret?"}
+];
+const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
+function activeChar(){ let c=charById(S.char||"auto"); if(c.id==="auto") c=charById(C.ak&&C.ak<=3?"mumsi":"pilot"); return c; }
+function speakable(h){
+  if(C.amne && C.amne!=="ma")   /* språkspel: inga matteord, bara ta bort HTML */
+    return String(h).replace(/<br\s*\/?>/g,". ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&")
+      .replace(/_{2,}/g," blank ").replace(/km²/g,"kvadratkilometer").replace(/(\d) (?=\d{3}(?!\d))/g,"$1").replace(/\s+/g," ").trim();
+  return String(h)
+    .replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g," $1 genom $2 ")
+    .replace(/<sup>([^<]*)<\/sup>/g," upphöjt till $1 ")
+    .replace(/<br\s*\/?>/g,". ").replace(/<[^>]+>/g," ")
+    .replace(/&nbsp;/g," ").replace(/&lt;/g," mindre än ").replace(/&gt;/g," större än ").replace(/&amp;/g," och ")
+    .replace(/cm²/g," kvadratcentimeter").replace(/cm³/g," kubikcentimeter").replace(/²/g," i kvadrat").replace(/³/g," i kubik")
+    .replace(/(\d) (?=\d{3}(?!\d))/g,"$1")
+    .replace(/·/g," gånger ").replace(/−/g," minus ").replace(/\+/g," plus ").replace(/=/g," är lika med ").replace(/√/g," roten ur ")
+    .replace(/%/g," procent").replace(/≈/g," ungefär ").replace(/°/g," grader").replace(/π/g," pi ").replace(/\(/g,", parentes ").replace(/\)/g,", ")
+    .replace(/(\d)\s*\/\s*(\d)/g,"$1 delat med $2").replace(/\s+/g," ").trim();
+}
+/* Delar upp text i svenska och engelska bitar: «…» läses med engelsk röst */
+function segs(text){
+  const out=[];
+  String(text).split(/(«[^»]*»)/).forEach(p=>{
+    if(!p) return;
+    if(p[0]==="«"){ const t=p.slice(1,-1).trim(); if(t) out.push({en:true,t}); }
+    else if(p.replace(/<[^>]+>/g,"").replace(/[\s.,!?:;–—"'()-]/g,"")) out.push({en:false,t:p});
+  });
+  return out;
+}
+function say(text,o={}){
+  if(!synth || !text || (!S.voice && !o.force)) return;
+  try{
+    synth.cancel(); if(synth.paused) synth.resume();
+    let ch=o.char?charById(o.char):activeChar();
+    if(!o.char && !o.force && S.mix) ch=any(CHARS.filter(c=>c.id!=="auto"));
+    const parts=segs(text);
+    if(parts.length>1 || (parts[0]&&parts[0].en)){
+      parts.forEach(p=>{
+        const u=new SpeechSynthesisUtterance(p.en?p.t:speakable(p.t));
+        u.lang=p.en?"en-GB":"sv-SE";
+        const v=p.en?enVoice():(bestVoice(ch.alt)||(voiceFallback?rankedVoices()[0]:null));
+        if(v) u.voice=v;
+        u.rate=Math.min(2,S.rate*ch.r*(p.en?.95:1)); u.pitch=ch.p;
+        synth.speak(u);
+      });
+      return;
+    }
+    const make=voice=>{ const u=new SpeechSynthesisUtterance(speakable(text)); u.lang="sv-SE";
+      if(voice) u.voice=voice; u.rate=Math.min(2,S.rate*ch.r); u.pitch=ch.p; return u; };
+    const v=bestVoice(ch.alt), u=make(v);
+    /* Reserv: om iPhones valda röst inte fungerar i webbappar blir det tyst – försök då igen med en röst ur listan */
+    if(!v){
+      const fallback=rankedVoices()[0];
+      if(fallback){
+        let started=false, retried=false;
+        const retry=()=>{ if(started||retried) return; retried=true; voiceFallback=true; try{ synth.cancel(); synth.speak(make(fallback)); }catch(e){} };
+        u.onstart=()=>{ started=true; };
+        u.onerror=e=>{ if(e.error!=="interrupted"&&e.error!=="canceled") retry(); };
+        setTimeout(()=>{ if(!started && !synth.speaking) retry(); },1500);
+      }
+    }
+    if(voiceFallback && !v){ const f=rankedVoices()[0]; if(f){ synth.speak(make(f)); return; } }
+    synth.speak(u);
+  }catch(e){}
+}
+let voiceFallback=false;
+function hush(){ try{ if(synth) synth.cancel(); }catch(e){} }
+const PRAISE_LOW=["Mums!","Smaskigt!","Rätt!","Jättebra!","Gott!","Wow!","Snyggt!","Toppen!","Du är grym!","Ja, precis!"];
+const PRAISE_HIGH=["Rätt!","Snyggt!","Perfekt!","Klockrent!","Toppen!","Grymt!","Helt rätt!","Starkt!"];
+const STREAK={3:"Tre rätt i rad!",5:"Fem i rad! Du är het!",7:"Sju i rad! Otroligt!",10:"Tio i rad! Du är en stjärna!"};
+const STREAK_MA={10:"Tio i rad! Du är en mattestjärna!"}, STREAK_SV={10:"Tio i rad! Du är en språkstjärna!"}, STREAK_GE={10:"Tio i rad! Du är en geografistjärna!"};
+/* Engelskaspelen berömmer på engelska (läses med engelsk röst) */
+const PRAISE_EN=["«Great!»","«Well done!»","«Awesome!»","«Super!»","«Excellent!»","«Perfect!»","«Nice one!»","«You got it!»","«Brilliant!»"];
+const STREAK_EN={3:"«Three in a row!»",5:"«Five in a row! You're on fire!»",7:"«Seven in a row! Amazing!»",10:"«Ten in a row! You're a star!»"};
+const TRY=["Nästan! Försök igen.","Inte riktigt. Titta på tipset.","Ingen fara, försök igen!","Oj! Prova en gång till."];
+const isStreak=n=>!!STREAK[n];
+const praise=n=>{
+  if(C.amne==="en") return STREAK_EN[n]||any(PRAISE_EN);
+  return (C.amne==="sv"?STREAK_SV:C.amne==="ge"?STREAK_GE:STREAK_MA)[n]||STREAK[n]||any(C.ak&&C.ak<=3?PRAISE_LOW:PRAISE_HIGH);
+};
+const encourage=()=>any(TRY);
+const plain=t=>String(t).replace(/[«»]/g,"");
+const sk=()=>C.sk!=null?C.sk:C.ak;
+const autoRead=()=>C.ak ? (S.autoRead[sk()]!=null ? !!S.autoRead[sk()] : C.ak<=2) : false;
+
+/* ---------- Statistik ---------- */
+const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function loadStat(){ const s=LS.get(STKEY,{}); if(!s.g) s.g={}; if(!s.days) s.days={}; return s; }
+function record(id,ok,ms){
+  const s=loadStat(), g=s.g[sk()]=s.g[sk()]||{t:{}}, tp=C.topics.find(t=>t.id===id);
+  const t=g.t[id]=g.t[id]||{n:0,ok:0,ms:0,r:""};
+  t.name=tp?tp.name:id; t.n++; if(ok) t.ok++; t.ms+=Math.min(Math.max(ms||0,0),120000); t.r=(t.r+(ok?"1":"0")).slice(-20); t.last=Date.now();
+  const d=dkey(new Date()); s.days[d]=(s.days[d]||0)+1;
+  const keys=Object.keys(s.days).sort(); while(keys.length>90) delete s.days[keys.shift()];
+  LS.set(STKEY,s);
+}
+function level(t){
+  if(!t||!t.n) return {k:"none",e:"❔",l:"Inte provat",p:0};
+  const p=t.r.split("").filter(c=>c==="1").length/t.r.length;
+  if(t.n<5) return {k:"few",e:"🌱",l:"Spela lite mer",p};
+  if(p>=.85) return {k:"strong",e:"💪",l:"Stark",p};
+  if(p>=.6) return {k:"mid",e:"📈",l:"På gång",p};
+  return {k:"weak",e:"🎯",l:"Öva mer",p};
+}
+function streakDays(s){ let n=0; const d=new Date(); if(!s.days[dkey(d)]) d.setDate(d.getDate()-1); while(s.days[dkey(d)]){ n++; d.setDate(d.getDate()-1); } return n; }
+function weekHtml(s){
+  const names=["sön","mån","tis","ons","tor","fre","lör"], days=[];
+  for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); days.push({n:s.days[dkey(d)]||0, l:i===0?"idag":names[d.getDay()]}); }
+  const max=Math.max(10,...days.map(d=>d.n));
+  return `<div class="ms-week">${days.map(d=>`<div class="ms-day"><span class="ms-dn">${d.n||""}</span><i style="height:${Math.round(d.n/max*100)}%"></i><small>${d.l}</small></div>`).join("")}</div>`;
+}
+const tile=(v,l)=>`<div class="ms-tile"><b>${v}</b><small>${l}</small></div>`;
+const LVCOL={strong:"#2fb36d",mid:"#e39a12",weak:"#ef5466",few:"#5b8fd6",none:"#9a93a8"};
+const ico=tp=>tp.color?`<span class="ms-orb" style="background:${tp.color}"></span>`:`<span class="ms-emo">${tp.icon||"📘"}</span>`;
+
+/* ---------- Navigation (bakåtknappen på telefonen fungerar) ---------- */
+const stack=[]; let ignore=0;
+function push(name){ stack.push(name); try{ history.pushState({ms:stack.length},""); }catch(e){} }
+function popTo(n){ const k=stack.length-n; if(k<=0) return; stack.length=n; ignore++; try{ history.go(-k); }catch(e){ ignore--; } }
+addEventListener("popstate",()=>{
+  if(ignore>0){ ignore--; return; }
+  const name=stack.pop();
+  if(name==="panel") closePanelUI();
+  else if(name==="screen" && C.onBack) C.onBack();
+});
+function home(){ closePanelUI(true); popTo(0); }
+function enterScreen(){ if(stack.indexOf("screen")<0) push("screen"); }
+
+/* ---------- Paneler ---------- */
+let panelEl=null, panelClose=null;
+function openPanel(title,body,o={}){
+  const replacing=!!panelEl, prev=panelClose;
+  closePanelUI(true);
+  panelEl=el(`<div class="ms-panel ${o.cls||""}" role="dialog" aria-modal="true" aria-label="${esc(title.replace(/<[^>]+>/g,""))}"><div class="ms-sheet"><div class="ms-head"><span>${title}</span><button class="ms-x" aria-label="Stäng">✕</button></div><div class="ms-body">${body}</div></div></div>`);
+  document.body.appendChild(panelEl);
+  panelEl.querySelector(".ms-x").onclick=closePanel;
+  panelEl.addEventListener("click",e=>{ if(e.target===panelEl) closePanel(); });
+  panelClose=o.onClose||(replacing?prev:null);
+  if(!replacing) push("panel");
+  return panelEl;
+}
+function closePanelUI(silent){
+  if(!panelEl) return;
+  panelEl.remove(); panelEl=null; hush();
+  const f=panelClose; panelClose=null; if(!silent && f) f();
+}
+function closePanel(){
+  const had=!!panelEl; closePanelUI();
+  if(had && stack[stack.length-1]==="panel") popTo(stack.length-1);
+}
+document.addEventListener("keydown",e=>{ if(panelEl && e.key==="Escape"){ e.stopImmediatePropagation(); e.preventDefault(); closePanel(); } },true);
+function wire(p){
+  p.addEventListener("click",e=>{
+    const b=e.target.closest("[data-play],[data-rule],[data-say]"); if(!b) return;
+    if(b.dataset.play) goPlay(b.dataset.play);
+    else if(b.dataset.rule) openRules(b.dataset.rule);
+    else if(b.dataset.say) sayRule(b.dataset.say);
+  });
+}
+function goPlay(id){
+  if(!C.onPlay) return;
+  closePanelUI(true);
+  const si=stack.indexOf("screen");
+  if(si>=0) popTo(si+1); else if(stack[stack.length-1]==="panel") stack[stack.length-1]="screen";
+  C.onPlay(id);
+}
+
+/* ---------- Statistikpanel ---------- */
+function topicRow(r){
+  const t=r.t, lv=r.lv;
+  return `<div class="ms-trow">${ico(r.tp)}<div class="ms-tmain">
+    <div class="ms-tname">${esc(r.tp.name)} <span class="ms-tag ms-${lv.k}">${lv.e} ${lv.l}</span></div>
+    <div class="ms-bar"><i style="width:${t?Math.round(lv.p*100):0}%;background:${LVCOL[lv.k]}"></i></div>
+    <div class="ms-tsub">${t?`${t.n} svar · ${pct(lv.p)} rätt av de senaste ${Math.min(t.n,20)} · ${secs(t.ms/t.n)} per svar`:"Inte spelat än"}</div></div>
+    <div class="ms-tbtns">${C.rules[r.tp.id]?`<button class="ms-ib" data-rule="${r.tp.id}" aria-label="Regel">📖</button>`:""}${C.onPlay?`<button class="ms-ib" data-play="${r.tp.id}" aria-label="Öva">▶</button>`:""}</div></div>`;
+}
+function openStats(){
+  const s=loadStat(), g=s.g[sk()]||{t:{}};
+  const rows=C.topics.map(tp=>{ const t=g.t[tp.id]; return {tp,t,lv:level(t)}; });
+  const n=rows.reduce((a,r)=>a+(r.t?r.t.n:0),0), ok=rows.reduce((a,r)=>a+(r.t?r.t.ok:0),0), ms=rows.reduce((a,r)=>a+(r.t?r.t.ms:0),0);
+  let h=`<div class="ms-tiles">${tile(n,"svar")}${tile(n?pct(ok/n):"–","rätt")}${tile(n?secs(ms/n):"–","per svar")}${tile(streakDays(s)+" 🔥","dagar i rad")}</div>`;
+  h+=`<h3>Svar per dag (alla spel)</h3>${weekHtml(s)}`;
+  if(!n) h+=`<h3>Starka och svaga områden</h3><div class="ms-empty">Spela en runda, så visas din statistik här! 🚀</div>`;
+  else{
+    const strong=rows.filter(r=>r.lv.k==="strong").sort((a,b)=>b.lv.p-a.lv.p);
+    const weak=rows.filter(r=>r.lv.k==="weak"||r.lv.k==="mid").sort((a,b)=>a.lv.p-b.lv.p);
+    h+=`<h3>💪 Starka områden</h3>`+(strong.length?`<div class="ms-callout">${strong.map(r=>`<span class="ms-chip">${esc(r.tp.name)} <small>${pct(r.lv.p)}</small></span>`).join("")}</div>`
+      :`<div class="ms-empty">Inga än. Ett område blir starkt när du har minst 85 % rätt.</div>`);
+    h+=`<h3>🎯 Öva mer på</h3>`+(weak.length?`<div class="ms-callout">${weak.slice(0,4).map(r=>`<button class="ms-chip ms-chipw" data-play="${r.tp.id}">▶ ${esc(r.tp.name)} <small>${pct(r.lv.p)}</small></button>`).join("")}</div>`
+      :`<div class="ms-empty">Inget just nu – snyggt jobbat! 🌟</div>`);
+  }
+  h+=`<h3>Alla områden</h3>`+rows.map(topicRow).join("");
+  h+=`<p class="ms-tsub" style="margin-top:12px">💪 Stark = minst 85 % rätt av de 20 senaste svaren. 📈 På gång = 60–84 %. 🎯 Öva mer = under 60 %. Bara första försöket på varje fråga räknas.</p>`;
+  if(n) h+=`<div class="ms-row"><button class="ms-btn ghost" data-reset>🗑️ Nollställ statistiken för ${AM().n.toLowerCase()} åk ${C.ak}</button></div>`;
+  const p=openPanel("📊 Statistik – "+AM().n+" åk "+C.ak,h);
+  wire(p);
+  const rb=p.querySelector("[data-reset]");
+  if(rb) rb.onclick=()=>{ if(confirm("Vill du nollställa statistiken för "+AM().n.toLowerCase()+" i årskurs "+C.ak+"? Stjärnorna finns kvar.")){ const s2=loadStat(); delete s2.g[sk()]; LS.set(STKEY,s2); openStats(); } };
+}
+
+/* ---------- Regler ---------- */
+function ruleHtml(tp,openId){
+  const r=C.rules[tp.id];
+  return `<details class="ms-rule" id="ms-rule-${tp.id}" ${tp.id===openId?"open":""}><summary>${ico(tp)} ${esc(tp.name)}</summary>
+    <ul>${r.r.map(x=>`<li>${x}</li>`).join("")}</ul>
+    ${r.ex&&r.ex.length?`<div class="ms-ex"><b>Exempel</b>${r.ex.map(x=>`<div>${x}</div>`).join("")}</div>`:""}
+    <div class="ms-row"><button class="ms-btn ghost" data-say="${tp.id}">🔊 Läs upp</button>${C.onPlay?`<button class="ms-btn" data-play="${tp.id}">▶ Öva på det här</button>`:""}</div></details>`;
+}
+function openRules(id,o={}){
+  const list=C.topics.filter(tp=>C.rules[tp.id]);
+  const h=`<p class="ms-tsub" style="margin:0 0 10px">Tryck på ett område för att se reglerna och ett exempel.</p>`+
+    (list.length?list.map(tp=>ruleHtml(tp,id)).join(""):`<div class="ms-empty">Inga regler här.</div>`);
+  const p=openPanel("📖 "+AM().regler+" – åk "+C.ak,h,o);
+  wire(p);
+  if(id){ const d=p.querySelector("#ms-rule-"+id); if(d) setTimeout(()=>d.scrollIntoView({block:"start",behavior:"smooth"}),80); }
+}
+function sayRule(id){
+  const r=C.rules[id], tp=C.topics.find(t=>t.id===id); if(!r) return;
+  say((tp?tp.name+". ":"")+r.r.join(". ")+(r.ex&&r.ex.length?". Exempel: "+r.ex.join(". "):""),{force:true});
+}
+
+/* ---------- Inställningar ---------- */
+function openSettings(o={}){
+  loadVoices();
+  const h=`
+  <label class="ms-set"><span>🔔 Ljudeffekter<small>Pling, fanfarer och smaskljud</small></span><input type="checkbox" class="ms-sw" data-k="sfx" ${S.sfx?"checked":""}></label>
+  <label class="ms-set"><span>🗣️ Röst och beröm<small>Spelet pratar och hejar på dig</small></span><input type="checkbox" class="ms-sw" data-k="voice" ${S.voice?"checked":""}></label>
+  ${C.ak?`<label class="ms-set"><span>📢 Läs upp frågorna<small>Varje fråga läses upp automatiskt i åk ${C.ak}</small></span><input type="checkbox" class="ms-sw" data-k="auto" ${autoRead()?"checked":""}></label>`:""}
+  <h3>🎭 Vem ska prata? <small style="text-transform:none;letter-spacing:0">(tryck för att lyssna)</small></h3>
+  <div class="ms-chars">${CHARS.map(c=>`<button class="ms-char ${(S.char||"auto")===c.id?"sel":""}" data-c="${c.id}"><span class="ms-ce">${c.e}</span><b>${esc(c.n)}</b>${c.d?`<small>${esc(c.d)}</small>`:""}</button>`).join("")}</div>
+  <label class="ms-set" style="margin-top:10px"><span>🎲 Blanda röster<small>Olika karaktärer turas om att berömma dig</small></span><input type="checkbox" class="ms-sw" data-k="mix" ${S.mix?"checked":""}></label>
+  <div class="ms-set"><span>🐢 Hastighet</span><select class="ms-sel" data-k="rate">${[[.8,"Långsam"],[1,"Normal"],[1.15,"Snabb"]].map(([v,l])=>`<option value="${v}" ${S.rate==v?"selected":""}>${l}</option>`).join("")}</select></div>
+  <div class="ms-set"><span>🎙️ Grundröst<small>${voices.length} svensk${voices.length===1?"":"a"} röst${voices.length===1?"":"er"} på enheten</small></span><select class="ms-sel" data-k="vname"><option value="">${IOS?"iPhones valda röst":"Automatisk"}</option>${voices.map(v=>`<option value="${esc(vKey(v))}" ${(vKey(v)===S.voiceName||v.name===S.voiceName)?"selected":""}>${esc(vLabel(v))}</option>`).join("")}</select></div>
+  ${synth&&!voices.length?`<p class="ms-tsub">Ingen svensk röst hittades på den här enheten.</p>`:""}
+  <details class="ms-rule" style="margin-top:8px"><summary>💡 Fler och bättre röster</summary><ul>
+    <li><b>iPhone/iPad:</b> Inställningar → Hjälpmedel → under <i>Syn</i>: Uppläst innehåll (kan heta Talat innehåll) → Röster → Svenska. Hittar du det inte: sök på ”Uppläst” i Inställningar. Ladda ner och <b>markera</b> t.ex. Alva (Förbättrad), Klara eller Oskar. Välj sedan <b>iPhones valda röst</b> här under Grundröst. De nedladdade rösterna syns inte i listan – Apple visar dem inte för webbappar – men oftast använder appen ändå den röst du markerat.</li>
+    <li><b>Android:</b> Inställningar → Hjälpmedel → Text till tal → Googles talmotor → Installera röstdata → Svenska. Välj bland flera röster.</li>
+    <li><b>Dator:</b> Microsoft Edge har naturliga svenska röster (Sofie, Mattias, Hillevi).</li>
+    <li>Ladda om spelet efteråt så dyker rösterna upp under Grundröst.</li></ul></details>
+  <div class="ms-row"><button class="ms-btn" data-t="sfx">🎵 Testa ljudet</button><button class="ms-btn ghost" data-t="voice">🗣️ Testa rösten</button></div>
+  <div class="ms-row" style="margin-top:6px"><button class="ms-btn ghost" data-t="diag">🔧 Felsök ljudet</button></div>
+  <div id="ms-diag" class="ms-rule" style="display:none;font-size:13px;line-height:1.5"></div>`;
+  const p=openPanel("⚙️ Ljud och röst",h,o);
+  p.addEventListener("click",e=>{
+    const b=e.target.closest("[data-c]"); if(!b) return;
+    S.char=b.dataset.c; saveS();
+    p.querySelectorAll(".ms-char").forEach(x=>x.classList.toggle("sel",x===b));
+    const c=activeChar(); say(c.s,{force:true,char:c.id});
+  });
+  p.addEventListener("change",e=>{
+    const k=e.target.dataset.k; if(!k) return;
+    if(k==="sfx") S.sfx=e.target.checked; else if(k==="voice") S.voice=e.target.checked; else if(k==="auto") S.autoRead[sk()]=e.target.checked;
+    else if(k==="mix") S.mix=e.target.checked;
+    else if(k==="rate") S.rate=parseFloat(e.target.value); else if(k==="vname"){ S.voiceName=e.target.value; saveS(); const c=activeChar(); say(c.s,{force:true,char:c.id}); }
+    saveS(); if(k==="sfx"&&S.sfx) sfx.good(1);
+  });
+  p.addEventListener("click",e=>{
+    const t=e.target.closest("[data-t]"); if(!t) return;
+    if(t.dataset.t==="sfx"){ const was=S.sfx; S.sfx=true; sfx.win(); S.sfx=was; }
+    else if(t.dataset.t==="diag") diagnose(p.querySelector("#ms-diag"));
+    else { const c=activeChar(); say(c.s,{force:true,char:c.id}); }
+  });
+}
+/* Felsökning: spelar ett pip och en mening och visar vad enheten svarar. Inget skickas någonstans. */
+async function diagnose(box){
+  box.style.display="block";
+  const rows=[], ok=b=>b?"✅":"❌";
+  const show=()=>{ box.innerHTML=rows.map(r=>`<div>${r}</div>`).join(""); };
+  rows.push(`${ok(S.sfx)} Ljudeffekter ${S.sfx?"på":"<b>avstängda</b>"} · ${ok(S.voice)} Röst ${S.voice?"på":"<b>avstängd</b>"}`); show();
+  /* ljudeffekter */
+  let state="saknas";
+  try{ const was=S.sfx; S.sfx=true; ctx(); try{ await Promise.race([ac.resume(),new Promise(r=>setTimeout(r,800))]); }catch(e){}
+       sfx.good(1); S.sfx=was; state=ac?ac.state:"saknas"; }catch(e){ state="fel: "+e.message; }
+  rows.push(`${ok(state==="running")} Ljudmotor: ${state==="running"?"igång – hördes ett pling?":"<b>"+esc(state)+"</b>"}`); show();
+  /* röst */
+  if(!synth){ rows.push("❌ Webbläsaren saknar talfunktion"); show(); }
+  else{
+    if(!voices.length) loadVoices();
+    rows.push(`${ok(voices.length>0)} Svenska röster: ${voices.length}${voices.length?" ("+voices.slice(0,4).map(v=>esc(vLabel(v))).join(", ")+")":""} · alla röster: ${synth.getVoices().length}`); show();
+    const res=await new Promise(res=>{
+      try{
+        synth.cancel(); if(synth.paused) synth.resume();
+        const u=new SpeechSynthesisUtterance("Ett, två, tre. Hörs jag?"); u.lang="sv-SE";
+        const v=bestVoice(false); if(v) u.voice=v;
+        let done=false; const end=r=>{ if(!done){ done=true; res(r); } };
+        u.onstart=()=>end("startade"+(v?" ("+vLabel(v)+")":" (telefonens röst)"));
+        u.onerror=e=>end("fel: "+e.error);
+        setTimeout(()=>end("startade aldrig"+(synth.speaking?" (talet hänger sig)":"")),3000);
+        synth.speak(u);
+      }catch(e){ res("fel: "+e.message); }
+    });
+    rows.push(`${ok(res.startsWith("startade ("))} Rösten: <b>${esc(res)}</b>`); show();
+  }
+  const tips=[];
+  if(!S.sfx||!S.voice) tips.push("Slå på Ljudeffekter och Röst ovan.");
+  if(state!=="running") tips.push("Tryck en gång till på knappen. Hjälper det inte: stäng appen helt och öppna igen.");
+  tips.push("Höj <b>medievolymen</b> med volymknapparna medan spelet är öppet (Android: inte ringvolymen). Kolla att ljudet inte går till ett Bluetooth-headset.");
+  if(IOS) tips.push("iPhone: stäng av ljudlös-läget (knappen på sidan) och Fokus/Stör ej.");
+  rows.push("<b>Tips:</b><br>"+tips.join("<br>")); show();
+}
+
+/* ---------- Paus ---------- */
+function pause(o){
+  const has=o.ruleId&&C.rules[o.ruleId];
+  const p=openPanel("⏸ Paus",`<div class="ms-pause"><button class="ms-btn big" data-a="go">▶ Fortsätt spela</button>
+    ${has?`<button class="ms-btn ghost big" data-a="rule">📖 Regeln för den här frågan</button>`:""}
+    <button class="ms-btn ghost big" data-a="set">⚙️ Ljud och röst</button>
+    <button class="ms-btn ghost big" data-a="quit">🏠 Avsluta rundan</button></div>`,{cls:"ms-small",onClose:o.onResume});
+  p.addEventListener("click",e=>{
+    const a=e.target.closest("[data-a]"); if(!a) return;
+    const k=a.dataset.a;
+    if(k==="go") closePanel(); else if(k==="rule") openRules(o.ruleId); else if(k==="set") openSettings();
+    else if(k==="quit"){ panelClose=null; o.onQuit(); }
+  });
+}
+
+/* ---------- Översikt (startsidan) ---------- */
+function progress(sp){
+  let stars=0; try{ const v=JSON.parse(localStorage.getItem(sp.key)||"{}"); stars=Object.values(v.stars||{}).reduce((a,b)=>a+b,0); }catch(e){}
+  const g=loadStat().g[sp.sk]; let n=0, ok=0; if(g) Object.values(g.t).forEach(t=>{ n+=t.n; ok+=t.ok; });
+  return {stars, max:sp.max, n, acc:n?ok/n:0};
+}
+function openOverview(){
+  const s=loadStat(); let n=0, ok=0, ms=0; const strong=[], weak=[], grades=[];
+  SPEL.forEach(sp=>{
+    const g=s.g[sp.sk]; if(!g) return; let gn=0, gok=0;
+    Object.entries(g.t).forEach(([id,t])=>{ gn+=t.n; gok+=t.ok; ms+=t.ms; const lv=level(t), it={sp,id,t,lv};
+      if(lv.k==="strong") strong.push(it); else if(lv.k==="weak"||lv.k==="mid") weak.push(it); });
+    n+=gn; ok+=gok; if(gn) grades.push({sp,gn,gok});
+  });
+  let h=`<div class="ms-tiles">${tile(n,"svar")}${tile(n?pct(ok/n):"–","rätt")}${tile(n?secs(ms/n):"–","per svar")}${tile(streakDays(s)+" 🔥","dagar i rad")}</div>`;
+  h+=`<h3>Svar per dag</h3>${weekHtml(s)}`;
+  if(!n) h+=`<h3>Spel</h3><div class="ms-empty">Välj ett spel och spela en runda, så visas din statistik här! 🚀</div>`;
+  else{
+    h+=`<h3>Spel</h3>`+grades.map(x=>`<a class="ms-grow" href="${C.base+x.sp.href}#statistik"><b>${x.sp.emoji} ${AM(x.sp).n} åk ${x.sp.ak} · ${esc(x.sp.spel)}</b><span>${x.gn} svar · ${pct(x.gok/x.gn)} rätt ›</span></a>`).join("");
+    strong.sort((a,b)=>b.lv.p-a.lv.p); weak.sort((a,b)=>a.lv.p-b.lv.p);
+    h+=`<h3>💪 Starka områden</h3>`+(strong.length?`<div class="ms-callout">${strong.slice(0,10).map(x=>`<span class="ms-chip">${esc(x.t.name)} <small>${AM(x.sp).n.toLowerCase()} åk ${x.sp.ak} · ${pct(x.lv.p)}</small></span>`).join("")}</div>`
+      :`<div class="ms-empty">Inga än. Ett område blir starkt när du har minst 85 % rätt.</div>`);
+    h+=`<h3>🎯 Öva mer på</h3>`+(weak.length?weak.slice(0,8).map(x=>`<div class="ms-trow"><div class="ms-tmain"><div class="ms-tname">${esc(x.t.name)} <span class="ms-tag ms-${x.lv.k}">${x.lv.e} ${x.lv.l}</span></div>
+        <div class="ms-bar"><i style="width:${Math.round(x.lv.p*100)}%;background:${LVCOL[x.lv.k]}"></i></div><div class="ms-tsub"> ${AM(x.sp).n} åk ${x.sp.ak} · ${pct(x.lv.p)} rätt</div></div>
+        <div class="ms-tbtns"><a class="ms-ib" href="${C.base+x.sp.href}#regel-${x.id}" aria-label="Regel">📖</a><a class="ms-ib" href="${C.base+x.sp.href}#ova-${x.id}" aria-label="Öva">▶</a></div></div>`).join("")
+      :`<div class="ms-empty">Inget just nu – snyggt jobbat! 🌟</div>`);
+  }
+  openPanel("📊 Min statistik",h);
+}
+
+/* ---------- QR-kod (byte-läge, felkorrigering M, version 1–10) ---------- */
+const QR=(()=>{
+  const EC={1:[10,1,16],2:[16,1,28],3:[26,1,44],4:[18,2,32],5:[24,2,43],6:[16,4,27],7:[18,4,31],8:[22,2,38,2,39],9:[22,3,36,2,37],10:[26,4,43,1,44]};
+  const AL={2:[6,18],3:[6,22],4:[6,26],5:[6,30],6:[6,34],7:[6,22,38],8:[6,24,42],9:[6,26,46],10:[6,28,50]};
+  const EXP=new Array(512), LOG=new Array(256);
+  { let x=1; for(let i=0;i<255;i++){ EXP[i]=x; LOG[x]=i; x<<=1; if(x&256) x^=0x11d; } for(let i=255;i<512;i++) EXP[i]=EXP[i-255]; }
+  const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+  function rs(data,n){
+    let g=[1];
+    for(let i=0;i<n;i++){ const ng=new Array(g.length+1).fill(0); for(let j=0;j<g.length;j++){ ng[j]^=g[j]; ng[j+1]^=mul(g[j],EXP[i]); } g=ng; }
+    const r=new Array(n).fill(0);
+    for(const d of data){ const f=d^r.shift(); r.push(0); for(let j=0;j<n;j++) r[j]^=mul(g[j+1],f); }
+    return r;
+  }
+  function encode(text){
+    const bytes=Array.from(new TextEncoder().encode(text));
+    let v=1, e, dc;
+    for(;v<=10;v++){ e=EC[v]; dc=e[1]*e[2]+(e[3]||0)*(e[4]||0); if(12+bytes.length*8<=dc*8) break; }
+    if(v>10) throw new Error("För lång text för QR-kod");
+    const bits=[]; const put=(val,n)=>{ for(let i=n-1;i>=0;i--) bits.push((val>>>i)&1); };
+    put(4,4); put(bytes.length,8); bytes.forEach(b=>put(b,8));
+    put(0,Math.min(4,dc*8-bits.length)); while(bits.length%8) bits.push(0);
+    const data=[]; for(let i=0;i<bits.length;i+=8){ let b=0; for(let j=0;j<8;j++) b=(b<<1)|bits[i+j]; data.push(b); }
+    for(let p=0;data.length<dc;p++) data.push(p%2?0x11:0xEC);
+    const blocks=[]; let k=0;
+    const sizes=[]; for(let i=0;i<e[1];i++) sizes.push(e[2]); for(let i=0;i<(e[3]||0);i++) sizes.push(e[4]);
+    sizes.forEach(s=>{ const d=data.slice(k,k+s); k+=s; blocks.push({d,ec:rs(d,e[0])}); });
+    const cw=[]; const maxD=Math.max(...sizes);
+    for(let i=0;i<maxD;i++) blocks.forEach(b=>{ if(i<b.d.length) cw.push(b.d[i]); });
+    for(let i=0;i<e[0];i++) blocks.forEach(b=>cw.push(b.ec[i]));
+    const N=17+4*v, M=[], F=[];
+    for(let y=0;y<N;y++){ M.push(new Array(N).fill(false)); F.push(new Array(N).fill(false)); }
+    const set=(x,y,d)=>{ M[y][x]=d; F[y][x]=true; };
+    const finder=(cx,cy)=>{ for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const x=cx+dx, y=cy+dy; if(x<0||y<0||x>=N||y>=N) continue;
+      const d=Math.max(Math.abs(dx),Math.abs(dy)); set(x,y,d!==2&&d!==4); } };
+    finder(3,3); finder(N-4,3); finder(3,N-4);
+    for(let i=0;i<N;i++){ if(!F[6][i]) set(i,6,i%2===0); if(!F[i][6]) set(6,i,i%2===0); }
+    const al=AL[v]||[];
+    al.forEach(ay=>al.forEach(ax=>{ if((ax===6&&ay===6)||(ax===6&&ay===al[al.length-1])||(ay===6&&ax===al[al.length-1])) return;
+      for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++) set(ax+dx,ay+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1); }));
+    const fmt=mask=>{ const d=(0<<3)|mask; let r=d; for(let i=0;i<10;i++) r=(r<<1)^((r>>>9)*0x537); const b=((d<<10)|r)^0x5412;
+      const g=i=>((b>>>i)&1)===1;
+      for(let i=0;i<=5;i++) set(8,i,g(i)); set(8,7,g(6)); set(8,8,g(7)); set(7,8,g(8));
+      for(let i=9;i<15;i++) set(14-i,8,g(i));
+      for(let i=0;i<8;i++) set(N-1-i,8,g(i));
+      for(let i=8;i<15;i++) set(8,N-15+i,g(i));
+      set(8,N-8,true); };
+    fmt(0);
+    if(v>=7){ let r=v; for(let i=0;i<12;i++) r=(r<<1)^((r>>>11)*0x1F25); const b=(v<<12)|r;
+      for(let i=0;i<18;i++){ const d=((b>>>i)&1)===1, a=N-11+i%3, c=Math.floor(i/3); set(a,c,d); set(c,a,d); } }
+    let i=0;
+    for(let right=N-1;right>=1;right-=2){ if(right===6) right=5;
+      for(let vert=0;vert<N;vert++) for(let j=0;j<2;j++){ const x=right-j, up=((right+1)&2)===0, y=up?N-1-vert:vert;
+        if(!F[y][x] && i<cw.length*8){ M[y][x]=((cw[i>>>3]>>>(7-(i&7)))&1)===1; i++; } } }
+    const MASKS=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,
+      (x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+    const apply=m=>{ for(let y=0;y<N;y++) for(let x=0;x<N;x++) if(!F[y][x] && MASKS[m](x,y)) M[y][x]=!M[y][x]; };
+    const penalty=()=>{ let p=0, dark=0;
+      for(let a=0;a<N;a++){ let rr=1, rc=1;
+        for(let b=1;b<N;b++){ if(M[a][b]===M[a][b-1]){ rr++; if(rr===5) p+=3; else if(rr>5) p++; } else rr=1;
+                              if(M[b][a]===M[b-1][a]){ rc++; if(rc===5) p+=3; else if(rc>5) p++; } else rc=1; } }
+      for(let y=0;y<N-1;y++) for(let x=0;x<N-1;x++){ const c=M[y][x]; if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1]) p+=3; }
+      for(let y=0;y<N;y++) for(let x=0;x<N;x++) if(M[y][x]) dark++;
+      return p+Math.floor(Math.abs(dark*20-N*N*10)/(N*N))*10; };
+    let best=0, bestP=Infinity;
+    for(let m=0;m<8;m++){ apply(m); fmt(m); const p=penalty(); if(p<bestP){ bestP=p; best=m; } apply(m); }
+    apply(best); fmt(best);
+    return M;
+  }
+  function svg(text){
+    const M=encode(text), N=M.length, q=4; let d="";
+    for(let y=0;y<N;y++) for(let x=0;x<N;x++) if(M[y][x]) d+=`M${x+q} ${y+q}h1v1h-1z`;
+    return `<svg viewBox="0 0 ${N+2*q} ${N+2*q}" shape-rendering="crispEdges" role="img" aria-label="QR-kod till appen"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  return {encode, svg};
+})();
+
+/* ---------- Dela appen ---------- */
+function shareUrl(){ return new URL(C.base||"./", location.href).href; }
+function openShare(){
+  const url=shareUrl();
+  let qr=""; try{ qr=QR.svg(url); }catch(e){ qr=""; }
+  const h=`<div class="ms-share">
+    ${qr?`<div class="ms-qr">${qr}</div><p class="ms-tsub" style="text-align:center;margin:8px 0 14px">Låt någon skanna koden med mobilkameran.</p>`:""}
+    <div class="ms-link">${esc(url)}</div>
+    <div class="ms-row" style="justify-content:center">
+      ${navigator.share?`<button class="ms-btn" data-s="share">📤 Dela länken</button>`:""}
+      <button class="ms-btn ghost" data-s="copy">📋 Kopiera länken</button>
+    </div>
+    <p class="ms-tsub" id="ms-sharemsg" style="text-align:center;min-height:18px"></p>
+    <p class="ms-tsub">Appen är gratis och kräver inget konto. Den samlar inte in något – stjärnor och statistik sparas bara på varje persons egen enhet.</p></div>`;
+  const p=openPanel("📤 Dela appen",h,{cls:"ms-small"});
+  const msg=t=>{ const m=p.querySelector("#ms-sharemsg"); if(m) m.textContent=t; };
+  p.addEventListener("click",async e=>{
+    const b=e.target.closest("[data-s]"); if(!b) return;
+    if(b.dataset.s==="share"){ try{ await navigator.share({title:"Pluggspel", text:"Roliga spel i matte, svenska, engelska och geografi för årskurs 1–9", url}); }catch(err){} }
+    else{
+      let ok=false;
+      try{ await navigator.clipboard.writeText(url); ok=true; }catch(err){}
+      if(!ok){ const r=document.createRange(), box=p.querySelector(".ms-link"); r.selectNodeContents(box); const s=getSelection(); s.removeAllRanges(); s.addRange(r); try{ ok=document.execCommand("copy"); }catch(err){} }
+      msg(ok?"✅ Länken är kopierad!":"Markera länken ovan och kopiera den.");
+    }
+  });
+}
+
+/* ---------- Meny och årskursväljare ---------- */
+function mountNav(startEl){
+  /* bläddra inom samma ämne; listan visar alla ämnen grupperade */
+  const L=SPEL.filter(s=>s.amne===C.amne), i=L.findIndex(s=>s.ak===C.ak), prev=L[i-1], next=L[i+1];
+  const opts=Object.keys(AMNEN).map(a=>{ const g=SPEL.filter(s=>s.amne===a); if(!g.length) return "";
+    return `<optgroup label="${AMNEN[a].e} ${AMNEN[a].n}">${g.map(s=>`<option value="${s.href}" ${String(s.sk)===String(sk())?"selected":""}>${AMNEN[a].n} åk ${s.ak} · ${esc(s.spel)}</option>`).join("")}</optgroup>`; }).join("");
+  const bar=el(`<div class="ms-grades">
+    ${prev?`<a class="ms-gbtn" href="${C.base+prev.href}">‹ åk ${prev.ak}</a>`:`<span class="ms-gsp"></span>`}
+    <select aria-label="Byt spel">${opts}</select>
+    ${next?`<a class="ms-gbtn" href="${C.base+next.href}">åk ${next.ak} ›</a>`:`<span class="ms-gsp"></span>`}</div>`);
+  bar.querySelector("select").onchange=e=>{ location.href=C.base+e.target.value; };
+  startEl.insertBefore(bar,startEl.firstChild);
+  const nav=el(`<nav class="ms-nav" aria-label="Meny"><a href="${C.base}index.html">🏠<span>Alla spel</span></a><button data-n="stats">📊<span>Statistik</span></button><button data-n="rules">📖<span>Regler</span></button><button data-n="set">⚙️<span>Ljud</span></button></nav>`);
+  nav.addEventListener("click",e=>{ const b=e.target.closest("[data-n]"); if(!b) return;
+    if(b.dataset.n==="stats") openStats(); else if(b.dataset.n==="rules") openRules(); else openSettings(); });
+  startEl.appendChild(nav); startEl.classList.add("ms-hasnav");
+}
+function handleHash(){
+  const h=decodeURIComponent(location.hash.slice(1)); if(!h) return;
+  try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+  if(!C.ak){ if(h==="statistik") openOverview(); else if(h==="installningar") openSettings(); else if(h==="dela") openShare(); return; }
+  if(h==="statistik") openStats(); else if(h==="regler") openRules(); else if(h==="installningar") openSettings();
+  else if(h.indexOf("regel-")===0) openRules(h.slice(6));
+  else if(h.indexOf("ova-")===0 && C.onPlay) C.onPlay(h.slice(4));
+}
+
+/* ---------- Stil ---------- */
+const css=`
+.ms-panel{position:fixed;inset:0;z-index:1000;background:rgba(8,6,28,.55);display:flex;align-items:flex-end;justify-content:center;animation:msFade .18s ease-out;font-size:16px;text-align:left}
+.ms-sheet{background:var(--ms-bg);color:var(--ms-ink);width:100%;max-width:720px;max-height:92vh;max-height:92dvh;border-radius:26px 26px 0 0;display:flex;flex-direction:column;box-shadow:0 -12px 40px rgba(0,0,0,.35);animation:msUp .25s cubic-bezier(.2,1.2,.4,1);padding-bottom:env(safe-area-inset-bottom)}
+@media (min-width:760px){.ms-panel{align-items:center;padding:20px}.ms-sheet{border-radius:26px;max-height:88vh}}
+.ms-small .ms-sheet{max-width:420px}
+.ms-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 10px;font-size:21px;font-weight:bold}
+.ms-x{flex:none;border:none;background:var(--ms-card);color:var(--ms-ink);width:42px;height:42px;border-radius:50%;font-size:18px;cursor:pointer}
+.ms-body{overflow:auto;padding:2px 18px 22px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.ms-body h3{font-size:14px;margin:20px 0 8px;color:var(--ms-muted);text-transform:uppercase;letter-spacing:1px}
+.ms-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ms-tile{background:var(--ms-card);border-radius:16px;padding:10px 6px;text-align:center}
+.ms-tile b{display:block;font-size:22px}
+.ms-tile small{color:var(--ms-muted);font-size:12px}
+@media (max-width:480px){.ms-tiles{grid-template-columns:repeat(2,1fr)}}
+.ms-week{display:flex;gap:6px;align-items:flex-end;height:120px;background:var(--ms-card);border-radius:16px;padding:10px 10px 6px}
+.ms-day{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}
+.ms-day i{display:block;width:100%;max-width:34px;min-height:3px;border-radius:8px 8px 3px 3px;background:var(--ms-accent)}
+.ms-day small{font-size:11px;color:var(--ms-muted)}
+.ms-dn{font-size:11px;font-weight:bold}
+.ms-trow{display:flex;gap:10px;align-items:center;padding:10px;border-radius:16px;background:var(--ms-card);margin-bottom:8px}
+.ms-emo{font-size:26px;flex:none;width:36px;text-align:center}
+.ms-orb{flex:none;width:32px;height:32px;border-radius:50%;margin:0 2px;box-shadow:inset -5px -5px 0 rgba(0,0,0,.25)}
+.ms-tmain{flex:1;min-width:0}
+.ms-tname{font-weight:bold;font-size:16px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.ms-tag{font-size:12px;font-weight:bold;padding:2px 8px;border-radius:999px;color:#fff}
+.ms-strong{background:#2fb36d}.ms-mid{background:#d98d0b}.ms-weak{background:#e8455a}.ms-few{background:#4f83cc}.ms-none{background:#8f88a0}
+.ms-bar{height:9px;border-radius:6px;background:rgba(128,128,160,.22);overflow:hidden;margin:6px 0 3px}
+.ms-bar i{display:block;height:100%;border-radius:6px}
+.ms-tsub{font-size:12px;color:var(--ms-muted);line-height:1.4}
+.ms-tbtns{display:flex;gap:6px;flex:none}
+.ms-ib{border:none;width:42px;height:42px;border-radius:12px;background:var(--ms-bg);color:var(--ms-ink);font-size:17px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.14);display:grid;place-items:center;text-decoration:none;font-family:inherit}
+.ms-btn{border:none;border-radius:14px;padding:11px 16px;font:inherit;font-weight:bold;font-size:16px;cursor:pointer;background:var(--ms-accent);color:var(--ms-onaccent);box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.ms-btn.ghost{background:var(--ms-card);color:var(--ms-ink)}
+.ms-btn.big{width:100%;font-size:19px;padding:14px}
+.ms-btn:active{transform:translateY(2px)}
+.ms-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ms-pause{display:flex;flex-direction:column;gap:10px;padding:6px 0}
+.ms-callout{display:flex;flex-wrap:wrap;gap:8px}
+.ms-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:var(--ms-card);color:var(--ms-ink);font:inherit;font-size:14px;font-weight:bold;text-decoration:none;border:none}
+.ms-chipw{cursor:pointer;border:2px solid #e8455a}
+.ms-chip small{font-weight:normal;color:var(--ms-muted)}
+.ms-empty{background:var(--ms-card);border-radius:16px;padding:16px;text-align:center;color:var(--ms-muted)}
+.ms-rule{background:var(--ms-card);border-radius:16px;margin-bottom:10px;overflow:hidden;scroll-margin-top:8px}
+.ms-rule summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:bold;font-size:17px;display:flex;align-items:center;gap:10px}
+.ms-rule summary::-webkit-details-marker{display:none}
+.ms-rule summary::after{content:"›";margin-left:auto;font-size:24px;transition:transform .2s}
+.ms-rule[open] summary::after{transform:rotate(90deg)}
+.ms-rule ul{margin:0;padding:0 16px 0 34px;line-height:1.6}
+.ms-rule li{margin-bottom:6px}
+.ms-ex{margin:10px 14px 0;padding:10px 12px;border-radius:12px;background:var(--ms-bg);border-left:4px solid var(--ms-accent);line-height:1.7}
+.ms-ex b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--ms-muted)}
+.ms-rule .ms-row{padding:0 14px 14px}
+.ms-set{display:flex;align-items:center;gap:12px;padding:12px;background:var(--ms-card);border-radius:14px;margin-bottom:8px;cursor:pointer;font-weight:bold}
+.ms-set>span{flex:1}
+.ms-set small{display:block;font-weight:normal;color:var(--ms-muted);font-size:13px}
+.ms-sw{appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:15px;background:rgba(128,128,160,.45);position:relative;cursor:pointer;flex:none;transition:background .2s;margin:0}
+.ms-sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.ms-sw:checked{background:var(--ms-accent)}.ms-sw:checked::after{left:25px}
+.ms-sel{font:inherit;font-size:15px;padding:8px;border-radius:10px;border:1px solid var(--ms-line);background:var(--ms-bg);color:var(--ms-ink);max-width:55%}
+.ms-sel option,.ms-grades option{color:#222;background:#fff}
+.ms-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:50;width:100%;max-width:560px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--ms-navbg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:22px 22px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.18);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.ms-nav a,.ms-nav button{border:none;background:none;color:var(--ms-ink);font:inherit;font-size:24px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;text-decoration:none;cursor:pointer;border-radius:14px}
+.ms-nav span{font-size:12px;font-weight:bold}
+.ms-nav a:active,.ms-nav button:active{background:var(--ms-card)}
+.ms-hasnav{padding-bottom:calc(96px + env(safe-area-inset-bottom)) !important}
+.ms-grades{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;max-width:560px;margin:0 0 6px}
+.ms-gbtn{flex:none;width:60px;text-align:center;text-decoration:none;color:var(--ms-ink);background:var(--ms-navbg);padding:9px 4px;border-radius:12px;font-weight:bold;font-size:13px;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.ms-gsp{flex:none;width:60px}
+.ms-grades select{flex:1;min-width:0;font:inherit;font-weight:bold;font-size:14px;padding:9px 6px;border-radius:12px;border:none;background:var(--ms-navbg);color:var(--ms-ink);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.ms-rulebtn{border:none;border-radius:999px;padding:6px 12px;margin:4px 0 0 6px;font:inherit;font-size:14px;font-weight:bold;cursor:pointer;background:var(--ms-accent);color:var(--ms-onaccent);vertical-align:middle}
+.ms-chars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ms-char{border:3px solid transparent;border-radius:16px;background:var(--ms-card);color:var(--ms-ink);font:inherit;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.ms-char b{font-size:13px}
+.ms-char small{font-size:10px;color:var(--ms-muted);line-height:1.2}
+.ms-ce{font-size:30px;line-height:1.1}
+.ms-char.sel{border-color:var(--ms-accent)}
+.ms-char:active{transform:scale(.95)}
+.ms-qr{width:min(260px,70vw);margin:4px auto 0;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.ms-qr svg{display:block;width:100%;height:auto}
+.ms-link{background:var(--ms-card);border-radius:12px;padding:10px 12px;text-align:center;font-weight:bold;word-break:break-all;user-select:all;-webkit-user-select:all}
+.ms-grow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:12px;border-radius:14px;background:var(--ms-card);margin-bottom:8px;text-decoration:none;color:inherit}
+.ms-grow span{color:var(--ms-muted);font-size:13px;text-align:right}
+@keyframes msFade{from{opacity:0}}@keyframes msUp{from{transform:translateY(40px)}}
+@media (prefers-reduced-motion:reduce){.ms-panel,.ms-sheet{animation:none}}
+`;
+const st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
+
+function init(o){
+  Object.assign(C,o);
+  if(C.ak){ try{ localStorage.setItem("pluggspel-amne",C.amne||"ma"); }catch(e){} }
+  const dark=C.theme==="dark", r=document.documentElement.style;
+  const v=dark?{bg:"#121b40",ink:"#eaf2ff",muted:"#9fb3d9",card:"rgba(255,255,255,.07)",line:"rgba(140,170,255,.25)",navbg:"rgba(18,27,64,.92)",on:"#071028"}
+              :{bg:"#ffffff",ink:"#2f2346",muted:"#6f6385",card:"#f3eefb",line:"#e3dcf0",navbg:"rgba(255,255,255,.92)",on:"#ffffff"};
+  r.setProperty("--ms-bg",v.bg); r.setProperty("--ms-ink",v.ink); r.setProperty("--ms-muted",v.muted); r.setProperty("--ms-card",v.card);
+  r.setProperty("--ms-line",v.line); r.setProperty("--ms-navbg",v.navbg); r.setProperty("--ms-accent",C.accent); r.setProperty("--ms-onaccent",v.on);
+  if(C.startEl) mountNav(C.startEl);
+  document.addEventListener("click",e=>{ const b=e.target.closest("button,a,.world,.planet"); if(b && !b.closest(".food,.choice,.key,.ms-sw")) sfx.tap(); },true);
+  handleHash();
+}
+
+return {init, sfx, say, hush, praise, encourage, isStreak, autoRead, record, level, home, enterScreen,
+        openStats, openRules, openSettings, openOverview, openShare, QR, pause, progress, isOpen:()=>!!panelEl, SPEL, AMNEN, plain};
+})();
+
+
+/* ---------- Geografi: gemensam bas (läggs före varje ge-akN.js av bygg.ps1) ---------- */
+const GE_ALT = (r, fel, n) => { const f = []; shuffle([...fel]).forEach(x => { if (x && x !== r && !f.includes(x) && f.length < n - 1) f.push(x); }); return shuffle([r, ...f]); };
+const GE_utan = s => String(s).replace(/<br\s*\/?>/g, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+const GE_lista = ch => ch.slice(0, -1).join(", ") + " eller " + ch[ch.length - 1] + "?";
+/* Fråga i åk 1–3 (Mumsi) och åk 4–9 (rymden) */
+const GE_L = (q, r, fel, hint, bild) => { const ch = GE_ALT(r, fel, 3);
+  return {text:(bild ? `<span style="display:block;font-size:1.7em;line-height:1.15">${bild}</span>` : "") + q, small:true, say:`${GE_utan(q)} ${GE_lista(ch)}`, answer:r, choices:ch, hint}; };
+const GE_H = (q, r, fel, explain, bild, n) => ({q:(bild ? bild + "<br>" : "") + q, text:true, say:GE_utan(q), choices:GE_ALT(r, fel, n || 4), correct:r, explain});
+/* Rader:  fråga | rätt | fel | fel (| fel …) | förklaring   – i åk 1–3 med en bild (emoji eller tomt) först */
+const GE_rader = s => s.trim().split("\n").map(x => x.trim()).filter(Boolean).map(x => x.split("|").map(y => y.trim()));
+const GE_radL = rows => { const x = pick(rows); return GE_L(x[1], x[2], x.slice(3, -1), x[x.length - 1], x[0]); };
+const GE_radH = rows => { const x = pick(rows); return GE_H(x[0], x[1], x.slice(2, -1), x[x.length - 1]); };
+/* Par [a,b]: frågar a→b och (om ba finns) b→a. Felalternativ som också vore rätt sållas bort. */
+const GE_par = (par, ab, ba, ex) => { const p = pick(par), rev = !!ba && Math.random() < .5, i = rev ? 1 : 0;
+  const fel = par.filter(x => x[i] !== p[i]).map(x => x[1 - i]);
+  return [(rev ? ba : ab)(p[i]), p[1 - i], fel, ex(p)]; };
+/* Begrepp:  ord | betydelse */
+const GE_begrepp = rows => { const x = GE_par(rows, a => `Vad betyder <b>${a}</b>?`, b => `Vilket begrepp passar?<br><i>${b}</i>`, p => `<b>${p[0]}</b>: ${p[1]}.`); return GE_H(x[0], x[1], x[2], x[3], "", 3); };
+
+/* ---------- Flaggor ---------- */
+const GE_flagga = inre => `<svg viewBox="0 0 48 30" style="width:150px;height:94px;border:1px solid #8888;border-radius:4px;vertical-align:middle" role="img" aria-label="flagga">${inre}</svg>`;
+const GE_r = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+const GE_kors = (bg, k, i) => GE_flagga(GE_r(0,0,48,30,bg) + GE_r(14,0,8,30,k) + GE_r(0,11,48,8,k) + (i ? GE_r(16,0,4,30,i) + GE_r(0,13,48,4,i) : ""));
+const GE_lod = (...c) => GE_flagga(c.map((x, i) => GE_r(i*48/c.length,0,48/c.length+.2,30,x)).join(""));
+const GE_vag = (...c) => GE_flagga(c.map((x, i) => GE_r(0,i*30/c.length,48,30/c.length+.2,x)).join(""));
+const GE_FLAGGOR = {
+  Sverige:[GE_kors("#006aa7","#fecc02"),"blå med gult kors"], Norge:[GE_kors("#ba0c2f","#fff","#00205b"),"röd med blått kors i en vit kant"],
+  Danmark:[GE_kors("#c8102e","#fff"),"röd med vitt kors"], Finland:[GE_kors("#fff","#003580"),"vit med blått kors"], Island:[GE_kors("#02529c","#fff","#dc1e35"),"blå med rött kors i en vit kant"],
+  Tyskland:[GE_vag("#000","#d00","#ffce00"),"svart, röd och gul med liggande ränder"], Frankrike:[GE_lod("#0055a4","#fff","#ef4135"),"blå, vit och röd med stående ränder"],
+  Italien:[GE_lod("#009246","#fff","#ce2b37"),"grön, vit och röd med stående ränder"], Irland:[GE_lod("#169b62","#fff","#ff883e"),"grön, vit och orange med stående ränder"],
+  Belgien:[GE_lod("#000","#fae042","#ed2939"),"svart, gul och röd med stående ränder"], Nederländerna:[GE_vag("#ae1c28","#fff","#21468b"),"röd, vit och blå med liggande ränder"],
+  Estland:[GE_vag("#0072ce","#000","#fff"),"blå, svart och vit med liggande ränder"], Litauen:[GE_vag("#fdb913","#006a44","#c1272d"),"gul, grön och röd med liggande ränder"],
+  Lettland:[GE_flagga(GE_r(0,0,48,30,"#9e3039") + GE_r(0,12,48,6,"#fff")),"mörkröd med en smal vit rand i mitten"], Österrike:[GE_vag("#ed2939","#fff","#ed2939"),"röd, vit och röd med liggande ränder"],
+  Polen:[GE_vag("#fff","#dc143c"),"vit upptill och röd nertill"], Ukraina:[GE_vag("#0057b7","#ffd700"),"blå upptill och gul nertill"],
+  Rumänien:[GE_lod("#002b7f","#fcd116","#ce1126"),"blå, gul och röd med stående ränder"], Bulgarien:[GE_vag("#fff","#00966e","#d62612"),"vit, grön och röd med liggande ränder"],
+  Ungern:[GE_vag("#ce2939","#fff","#477050"),"röd, vit och grön med liggande ränder"],
+  Schweiz:[GE_flagga(GE_r(0,0,48,30,"#d52b1e") + GE_r(21,6,6,18,"#fff") + GE_r(15,12,18,6,"#fff")),"röd med ett vitt kors i mitten"],
+  Grekland:[GE_flagga([0,1,2,3,4,5,6,7,8].map(i => GE_r(0,i*30/9,48,3.5,i%2?"#fff":"#0d5eaf")).join("") + GE_r(0,0,16.7,16.7,"#0d5eaf") + GE_r(6.7,0,3.3,16.7,"#fff") + GE_r(0,6.7,16.7,3.3,"#fff")),"blå och vit randig med ett vitt kors i hörnet"],
+  Tjeckien:[GE_flagga(GE_r(0,0,48,15,"#fff") + GE_r(0,15,48,15,"#d7141a") + `<path d="M0 0L24 15L0 30Z" fill="#11457e"/>`),"vit och röd med en blå triangel"],
+  Japan:[GE_flagga(GE_r(0,0,48,30,"#fff") + `<circle cx="24" cy="15" r="9" fill="#bc002d"/>`),"vit med en röd cirkel"]
+};
+
+/* ---------- Kartor (förenklade konturer, longitud/latitud) ---------- */
+const GE_VKONT = {
+  Nordamerika:["-168,66 -156,71 -125,70 -95,72 -82,68 -94,60 -92,57 -82,55 -79,51 -77,62 -65,60 -56,52 -66,49 -60,46 -70,43 -74,40 -76,35 -81,31 -80,26 -83,30 -90,30 -97,27 -97,21 -91,18 -87,21 -88,16 -83,15 -83,10 -79,9 -82,8 -87,12 -95,16 -105,20 -113,30 -117,33 -124,40 -124,48 -135,58 -150,60 -158,57 -165,62","-55,82 -30,83 -20,75 -25,70 -43,60 -53,66 -58,75 -70,78","-85,22 -75,20 -78,22.5","-90,73 -65,66 -62,67 -75,73 -65,82 -90,80 -115,76"],
+  Sydamerika:["-78,8 -72,12 -60,10 -50,1 -35,-6 -39,-15 -41,-22 -48,-27 -57,-37 -65,-42 -69,-54 -74,-50 -73,-38 -71,-20 -76,-14 -81,-5 -80,1"],
+  Afrika:["-6,35.5 10,37 11,33 20,31 32,31 37,22 43,12 51,12 42,-1 40,-15 35,-22 32,-29 26,-34 18,-34 12,-17 13,-6 9,1 9,4 4,6 -8,4 -17,14 -16,22 -10,30","44,-25 47,-25 50,-15 44,-17"],
+  Europa:["-9,37 -9,43 -2,43 -4,48 2,51 8,54 9,57 11,54 20,54.5 24,59 30,60 22,60.5 25,65.5 21,64 17,61 18,59 14,55.5 11,59 6,58 5,62 14,68 25,71 41,67 60,69 60,55 52,51 50,46 48,42 40,43.5 37,46 31,46 28,43 28,41 23,40 23,37 20,40 13,45.5 18,40 16,38 10,44 3,43 0,39 -5,36.3","-5,50 1,51 0,53 -2,58 -5,58 -3,54","-10,52 -6,52 -6,55 -9,54","-24,65 -14,65 -19,63.5"],
+  Asien:["60,69 70,73 100,77 140,73 180,69 178,63 163,60 157,51 156,57 142,59 135,54 140,48 130,43 127,39 129,35 126,35 125,39 118,39 122,31 117,23 108,21 109,12 105,9 100,13 103,2 98,8 97,17 91,22 80,15 77,8 73,17 72,21 66,25 57,26.5 48,30 52,24 56,25.5 60,22 52,16 43,13 35,28 35,36 27,37 26,40 36,42 48,42 50,46 52,51 60,55","130,32 136,34 140,36 141,45 144,43 141,38 136,36","109,1 117,7 119,5 116,-4 110,-3","95,5 104,-3 106,-6 114,-8 105,-7 98,0","121,18 122,14 126,7 122,8 120,14","119,1 124,1 121,-5","80,9 82,7 80,6"],
+  Oceanien:["114,-22 122,-18 130,-12 136,-12 136,-15 140,-17 142,-11 146,-19 153,-26 150,-37 141,-38 131,-31 116,-35 113,-26","131,-1 141,-3 150,-10 138,-8","173,-35 178,-38 175,-41 172,-41 167,-46 171,-45 174,-41"],
+  Antarktis:["-180,-78 -130,-74 -75,-72 -58,-63 -60,-75 -20,-73 30,-69 90,-66 150,-68 180,-77 180,-84 -180,-84"]
+};
+const GE_vy = la => 84 - la;
+const GE_vpoly = (s, c) => `<polygon points="${s.split(" ").map(p => { const [x, y] = p.split(","); return (+x + 180) + "," + GE_vy(+y); }).join(" ")}" fill="${c}" stroke="#fff" stroke-width=".6"/>`;
+/* o: {mark:"Afrika", prick:[lon,lat], nat:true} */
+const GE_varld = o => { o = o || {};
+  const linje = (x1, y1, x2, y2, c, w) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"/>`;
+  const txt = (x, y, s) => `<text x="${x}" y="${y}" font-size="9" fill="#10305c" text-anchor="middle" font-family="sans-serif">${s}</text>`;
+  let g = "";
+  if (o.nat) { for (let l = -150; l <= 150; l += 30) g += linje(l + 180, 0, l + 180, 168, "#3a5f94", l ? .4 : 1.2) + (l % 60 ? "" : txt(l + 180, 166, Math.abs(l) + "°")); for (let l = -60; l <= 60; l += 30) g += linje(0, GE_vy(l), 360, GE_vy(l), "#3a5f94", l ? .4 : 1.2) + txt(10, GE_vy(l) - 1.5, Math.abs(l) + "°"); }
+  return `<svg viewBox="0 0 360 168" style="width:min(330px,100%);height:auto;border-radius:10px;background:#a9d7f5" role="img" aria-label="världskarta">` +
+    Object.keys(GE_VKONT).map(k => GE_VKONT[k].map(s => GE_vpoly(s, k === o.mark ? "#e8384f" : "#7dbb6b")).join("")).join("") + g +
+    (o.prick ? `<circle cx="${o.prick[0] + 180}" cy="${GE_vy(o.prick[1])}" r="5.5" fill="#e8384f" stroke="#fff" stroke-width="1.8"/>` : "") + `</svg>`; };
+const GE_SKONT = "11.1,59 11.4,58.3 11.9,57.7 12.2,57.1 12.8,56.65 12.6,56.4 12.45,56.3 12.7,56 12.95,55.6 12.8,55.4 13.2,55.35 14.2,55.4 14.3,55.9 14.9,56.15 15.6,56.15 16,56.1 16.4,56.7 16.5,57.3 16.7,57.75 16.8,58.6 17.9,58.85 18.9,59.3 19,59.8 18.5,60.3 17.2,60.7 17.2,61.7 17.5,62.4 18,62.6 18.9,63.2 20.4,63.7 21.3,64.6 21.6,65.3 22.3,65.5 23.2,65.8 24.15,65.8 23.7,66.4 23.6,67.3 23.6,68 22.5,68.45 20.55,69.06 20.1,68.5 18.1,68.5 17.3,68.1 16.1,67.4 16.4,67.05 15.4,66.3 14.5,66.1 14.5,65.3 13.7,64.6 14.1,64.4 13.9,64 12.7,63.97 12,63.3 12.1,62.3 12.3,61.9 12.9,61.35 12.2,61 12.5,60.1 11.8,59.8 11.7,59.3 11.4,58.9";
+const GE_sx = lo => ((lo - 10.5) * 5.4).toFixed(1), GE_sy = la => ((69.4 - la) * 11).toFixed(1);
+const GE_spoly = (s, c) => `<polygon points="${s.split(" ").map(p => { const [x, y] = p.split(","); return GE_sx(+x) + "," + GE_sy(+y); }).join(" ")}" fill="${c}" stroke="#fff" stroke-width=".5"/>`;
+const GE_sverige = (lo, la) => `<svg viewBox="0 0 78 157" style="width:114px;height:229px;border-radius:10px;background:#a9d7f5" role="img" aria-label="Sverigekarta">` +
+  GE_spoly(GE_SKONT, "#7dbb6b") + GE_spoly("18.2,56.95 18.1,57.5 18.7,57.9 19.2,57.95 18.8,57.45", "#7dbb6b") + GE_spoly("16.4,56.2 16.6,56.7 17.1,57.35 16.95,57", "#7dbb6b") +
+  GE_spoly("12.4,58.5 13.1,58.55 13.9,58.65 14,59 13.5,59.35 12.9,59.1", "#a9d7f5") + GE_spoly("14.15,57.8 14.35,57.9 14.9,58.75 14.65,58.75", "#a9d7f5") +
+  `<circle cx="${GE_sx(lo)}" cy="${GE_sy(la)}" r="3.2" fill="#e8384f" stroke="#fff" stroke-width="1"/></svg>`;
+const GE_STADER = {Stockholm:[18.07,59.33], Göteborg:[11.97,57.71], Malmö:[13,55.6], Umeå:[20.26,63.83], Kiruna:[20.23,67.86], Östersund:[14.64,63.18], Gävle:[17.14,60.67], Karlstad:[13.5,59.4], Kalmar:[16.36,56.66],
+  Visby:[18.3,57.64], Luleå:[22.15,65.58], Sundsvall:[17.31,62.39], Jönköping:[14.16,57.78], Falun:[15.63,60.61]};
+/* Städer som ligger för nära varandra på den lilla kartan får inte vara alternativ till varandra */
+const GE_stad = namn => { const s = pick(namn), [x, y] = GE_STADER[s]; return [s, GE_sverige(x, y), namn.filter(n => Math.hypot((GE_STADER[n][0] - x) * .5, GE_STADER[n][1] - y) > .9)]; };
+/* Rutnätskarta A–D, 1–4 */
+const GE_SAKER = [["🏰","slottet"],["🌲","skogen"],["⛺","tältet"],["🏠","huset"],["⛵","båten"],["🌋","vulkanen"],["⛪","kyrkan"],["🏭","fabriken"],["🐄","kon"],["🚂","tåget"]];
+const GE_ruta = () => { const kol = "ABCD", sak = shuffle([...GE_SAKER]).slice(0, 4), pl = [];
+  while (pl.length < 4) { const p = [rnd(0, 3), rnd(0, 3)]; if (!pl.some(q => q[0] === p[0] && q[1] === p[1])) pl.push(p); }
+  const namn = p => kol[p[0]] + (p[1] + 1);
+  let s = GE_r(0, 0, 100, 100, "#dff0d2");
+  for (let i = 0; i <= 4; i++) s += `<path d="M${12 + i * 21} 12V96M12 ${12 + i * 21}H96" stroke="#5b7f55" stroke-width=".7"/>`;
+  for (let i = 0; i < 4; i++) s += `<text x="${22.5 + i * 21}" y="9" font-size="8" font-weight="bold" fill="#234" text-anchor="middle">${kol[i]}</text><text x="6" y="${25.5 + i * 21}" font-size="8" font-weight="bold" fill="#234" text-anchor="middle">${i + 1}</text>`;
+  sak.forEach((x, i) => { s += `<text x="${22.5 + pl[i][0] * 21}" y="${27.5 + pl[i][1] * 21}" font-size="13" text-anchor="middle">${x[0]}</text>`; });
+  const p = pl[0], fel = [[p[1], p[0]], [(p[0] + 1) % 4, p[1]], [p[0], (p[1] + 1) % 4], pl[1]].map(namn);
+  return {bild:`<svg viewBox="0 0 100 100" style="width:190px;height:190px;border-radius:10px" role="img" aria-label="karta med rutnät">${s}</svg>`, sak:sak[0], ratt:namn(p), fel}; };
+/* Kompass med röd pil */
+const GE_STRECK = ["norr","nordost","öster","sydost","söder","sydväst","väster","nordväst"];
+const GE_kompass = i => `<svg viewBox="0 0 100 100" style="width:140px;height:140px" role="img" aria-label="kompass"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#35507a" stroke-width="4"/><text x="50" y="17" font-size="13" font-weight="bold" text-anchor="middle" fill="#234">N</text><g transform="rotate(${i * 45} 50 50)"><path d="M50 21L60 52H40Z" fill="#e8384f"/><path d="M50 80L60 52H40Z" fill="#b8c4d6"/></g></svg>`;
+/* Kartskala: tal → "3 km" eller "500 m" */
+const GE_meter = m => m >= 1000 ? fmt(m / 1000) + " km" : fmt(m) + " m";
+const GE_skala = (skalor, cmMax) => { const s = pick(skalor), cm = rnd(2, cmMax), m = s * cm / 100, vis = String(s).replace(/\B(?=(\d{3})+$)/g, " ");
+  return GE_H(`Kartans skala är 1:${vis}.<br>Hur långt är ${cm} cm på kartan i verkligheten?`, GE_meter(m), [m * 10, m / 10, m * 2, m * 100].map(GE_meter), `1 cm på kartan är ${vis} cm = ${GE_meter(s / 100)} i verkligheten. ${cm} · ${GE_meter(s / 100)} = ${GE_meter(m)}.`); };
+
+/* ---------- Geografi åk 4 ---------- */
+const G4_LAND = [["Skåne","Götaland"],["Blekinge","Götaland"],["Halland","Götaland"],["Småland","Götaland"],["Öland","Götaland"],["Gotland","Götaland"],["Västergötland","Götaland"],["Östergötland","Götaland"],["Bohuslän","Götaland"],["Dalsland","Götaland"],
+  ["Uppland","Svealand"],["Södermanland","Svealand"],["Västmanland","Svealand"],["Närke","Svealand"],["Värmland","Svealand"],["Dalarna","Svealand"],
+  ["Gästrikland","Norrland"],["Hälsingland","Norrland"],["Härjedalen","Norrland"],["Medelpad","Norrland"],["Jämtland","Norrland"],["Ångermanland","Norrland"],["Västerbotten","Norrland"],["Norrbotten","Norrland"],["Lappland","Norrland"]];
+const G4_STLA = [["Malmö","Skåne"],["Karlskrona","Blekinge"],["Halmstad","Halland"],["Växjö","Småland"],["Visby","Gotland"],["Linköping","Östergötland"],["Uppsala","Uppland"],["Örebro","Närke"],["Karlstad","Värmland"],["Falun","Dalarna"],["Gävle","Gästrikland"],["Sundsvall","Medelpad"],["Östersund","Jämtland"],["Umeå","Västerbotten"],["Luleå","Norrbotten"],["Kiruna","Lappland"]];
+const G4_VATTEN = GE_rader(`
+Vilken är Sveriges största sjö? | Vänern | Vättern | Mälaren | Hjälmaren | Vänern är störst i Sverige och även störst inom EU.
+Vilken är Sveriges näst största sjö? | Vättern | Vänern | Siljan | Storsjön | Vättern är lång, smal och djup.
+Vid vilken stor sjö ligger Jönköping? | Vättern | Vänern | Mälaren | Siljan | Jönköping ligger vid Vätterns södra spets.
+Vid vilken stor sjö ligger Karlstad? | Vänern | Vättern | Mälaren | Hjälmaren | Karlstad ligger där Klarälven rinner ut i Vänern.
+Vilken sjö ligger väster om Stockholm? | Mälaren | Vänern | Siljan | Storsjön | I Stockholm möter Mälaren Östersjön.
+I vilket landskap ligger sjön Siljan? | Dalarna | Skåne | Småland | Jämtland | Siljan ligger i Dalarna, i en krater efter ett meteoritnedslag.
+Vid vilken sjö ligger Östersund? | Storsjön | Siljan | Vänern | Vättern | Storsjön i Jämtland sägs ha ett eget odjur.
+Vilken älv rinner genom Göteborg? | Göta älv | Dalälven | Ume älv | Torne älv | Göta älv rinner från Vänern till havet i Göteborg.
+Vilken älv rinner genom Umeå? | Umeälven | Göta älv | Klarälven | Dalälven | Umeå har fått sitt namn efter älven.
+Vilken älv bildar gräns mot Finland? | Torne älv | Ångermanälven | Göta älv | Dalälven | Torne älv rinner längs gränsen vid Haparanda.
+Vad heter havet mellan Sverige och Finland i norr? | Bottniska viken | Kattegatt | Skagerrak | Öresund | Bottniska viken är den norra delen av Östersjön.
+Vad heter havet mellan Sverige och Danmarks fastland (Jylland)? | Kattegatt | Bottenviken | Ålands hav | Norska havet | Kattegatt ligger utanför Halland.
+Vad heter sundet mellan Malmö och Köpenhamn? | Öresund | Kattegatt | Kalmarsund | Skagerrak | Öresundsbron går över Öresund.
+Vad heter sundet mellan Öland och fastlandet? | Kalmarsund | Öresund | Skagerrak | Kattegatt | Ölandsbron går över Kalmarsund.
+Vilken sorts vatten har Östersjön? | bräckt vatten | bara sötvatten | mycket salt vatten | destillerat vatten | Bräckt vatten är en blandning av sött och salt.
+Vad kallas platsen där en älv börjar? | källa | mynning | delta | sund | Källan är början, mynningen är slutet.
+Vad kallas platsen där en älv rinner ut i havet? | mynning | källa | fors | damm | Vid mynningen möter älven havet.
+Vad kallas en grupp med många öar? | skärgård | halvö | fjord | delta | Stockholm har en stor skärgård.
+Vad är en halvö? | land med vatten på tre sidor | land med vatten runt om | en sjö med en ö | ett berg i havet | En halvö sitter ihop med fastlandet på en sida.
+Vilken kanal går från Vänern mot Östersjön? | Göta kanal | Suezkanalen | Panamakanalen | Kielkanalen | Göta kanal går från Vänern via Vättern till Östersjön.
+Vilken ö är Sveriges näst största? | Öland | Gotland | Orust | Ven | Gotland är störst och Öland näst störst.
+`);
+const G4_RES = GE_rader(`
+Vad bryter man i Kiruna? | järnmalm | kol | guld | salt | I Kiruna finns en av världens största underjordiska järnmalmsgruvor.
+Vad tillverkas av järnmalm? | stål | glas | papper | plast | Malmen blir järn och sedan stål.
+Vad tillverkas av granar och tallar? | papper och plank | stål | glas | bensin | Skogen ger timmer och pappersmassa.
+Vad får vi från vattenkraftverk? | el | dricksvatten | fisk | bensin | Rinnande vatten driver turbiner som ger el.
+Var ligger de flesta stora vattenkraftverken? | i Norrland | i Skåne | på Gotland | på Öland | De stora älvarna finns i norr.
+Vilket landskap kallas Sveriges kornbod? | Skåne | Lappland | Härjedalen | Dalsland | Skåne har bördig jord och odlar mycket säd.
+Varför kan man odla mer i Skåne än i Norrland? | längre växtsäsong och bördig jord | mer snö | fler berg | mindre sol | Växterna hinner växa längre i söder.
+Vilken gruva i Dalarna är ett världsarv? | Falu koppargruva | Kirunagruvan | Zinkgruvan | Aitikgruvan | Falu gruva gav koppar och röd färg.
+Vilken färg kommer från Falu gruva? | falurött | havsblått | solgult | grangrönt | Falu rödfärg syns på många svenska hus.
+Vad är en naturresurs? | något användbart från naturen | en fabrik | en affär | en maskin | Skog, malm och vatten är naturresurser.
+Vilken resurs är förnybar? | skog | olja | kol | järnmalm | Skogen växer upp igen om man planterar ny.
+Vilken resurs är inte förnybar? | olja | vind | sol | rinnande vatten | Olja tar miljontals år att bildas.
+Vad använder ett vindkraftverk? | vind | vatten | kol | olja | Vinden snurrar bladen.
+Vad heter bergskedjan i väster? | Skanderna | Alperna | Uralbergen | Pyrenéerna | Skanderna kallas också fjällkedjan.
+Vad formade Sveriges landskap för länge sedan? | inlandsisen | vulkaner | dinosaurier | ökenvindar | Isen slipade berg och lämnade åsar och stenblock.
+Vad heter marken som höjer sig efter istiden? | landhöjning | jordbävning | erosion | översvämning | Isen tryckte ner marken. Nu reser den sig sakta.
+Vad kallas en lång rygg av grus och sten från istiden? | rullstensås | sanddyn | vulkan | fjord | Åsarna bildades av smältvattnet från isen.
+Vad kallas stora stenar som isen flyttade? | flyttblock | rullsten | grus | malm | Flyttblocken kan ligga mitt i skogen.
+Vad heter gränsen ovanför vilken inga träd växer? | trädgränsen | polcirkeln | ekvatorn | snöbollen | På kalfjället är det för kallt för träd.
+Var i Sverige kan man se midnattssol? | norr om polcirkeln | i Skåne | på Öland | i Småland | Där går solen inte ner mitt i sommaren.
+Vilka har bedrivit renskötsel i norr sedan länge? | samerna | danskarna | vikingarna i Skåne | smålänningarna | Samerna är Sveriges urfolk.
+`);
+const G4_NORD = GE_rader(`
+Vad heter Norges huvudstad? | Oslo | Bergen | Trondheim | Köpenhamn | Oslo ligger längst in i Oslofjorden.
+Vad heter Danmarks huvudstad? | Köpenhamn | Århus | Oslo | Odense | Köpenhamn ligger på ön Själland.
+Vad heter Finlands huvudstad? | Helsingfors | Åbo | Tammerfors | Tallinn | På finska heter staden Helsinki.
+Vad heter Islands huvudstad? | Reykjavik | Akureyri | Oslo | Nuuk | Där bor de flesta islänningar.
+Vad heter Nordens högsta berg på fastlandet? | Galdhøpiggen | Kebnekaise | Himmelbjerget | Hekla | Galdhøpiggen i Norge är 2 469 meter.
+Vad heter Grönlands huvudstad? | Nuuk | Reykjavik | Tórshavn | Oslo | Grönland hör till Danmark men styr mycket själv.
+Vad heter Färöarnas huvudstad? | Tórshavn | Nuuk | Bergen | Mariehamn | Färöarna ligger i Atlanten och hör till Danmark.
+Vad heter Ålands huvudort? | Mariehamn | Visby | Åbo | Tórshavn | På Åland talar man svenska, men öarna hör till Finland.
+Vad är en geysir? | en het källa som sprutar vatten | en glaciär | en fjord | en valart | På Island värms vattnet av jordens inre.
+Hur värmer man många hus på Island? | med varmt vatten ur jorden | med kol | med olja | med ved | Det kallas geotermisk energi.
+Vad är en fjord? | en djup havsvik mellan berg | en hög vulkan | en platt ö | en stor skog | Fjordarna grävdes ut av is.
+Vad har gjort Norge rikt sedan 1970-talet? | olja och gas | guld | bomull | kaffe | Oljan finns under havets botten.
+Vilket nordiskt land är plattast? | Danmark | Norge | Sverige | Island | Danmarks högsta punkt är bara cirka 170 meter.
+Vad odlar och föder man mycket upp i Danmark? | säd och grisar | ris och bufflar | vindruvor och får | bananer | Danmark har mycket åkermark.
+Vilket nordiskt land gränsar längst till Ryssland? | Finland | Norge | Sverige | Danmark | Finlands gräns mot Ryssland är över 1 300 km.
+Vilken fisk odlas det mycket av i Norge? | lax | gädda | abborre | ål | Laxen odlas i kassar i fjordarna.
+Vilket hav ligger väster om Norge? | Norska havet | Östersjön | Bottenviken | Medelhavet | Norska havet är en del av Atlanten.
+Vilken varm havsström gör Norges kust isfri? | Golfströmmen | Humboldtströmmen | Labradorströmmen | Ekvatorströmmen | Golfströmmen för med sig varmt vatten över Atlanten.
+Vilket språk är inte nära släkt med svenska? | finska | norska | danska | isländska | Finska hör till en annan språkfamilj.
+Vad heter nordiska ländernas samarbete? | Nordiska rådet | FN | Nato | EU | Nordiska rådet bildades 1952.
+Vad är störst i Norden till ytan? | Grönland | Sverige | Finland | Island | Grönland är världens största ö.
+`);
+const G4_TECKEN = GE_rader(`
+Vad visar kartans skala? | hur mycket kartan är förminskad | var norr är | vem som ritat kartan | hur gammal kartan är | 1:10 000 betyder att allt är 10 000 gånger större i verkligheten.
+Vad förklarar kartans symboler? | teckenförklaringen | skalan | kompassen | registret | Teckenförklaringen visar vad färger och tecken betyder.
+Vad visar höjdkurvor på en karta? | hur högt marken ligger | hur varmt det är | var folk bor | var vägarna går | Täta kurvor betyder brant mark.
+Hur ser branta backar ut med höjdkurvor? | kurvorna ligger tätt | kurvorna ligger glest | det finns inga kurvor | kurvorna är blå | Ju tätare kurvor, desto brantare.
+Vilken karta visar länder och gränser? | politisk karta | väderkarta | geologisk karta | orienteringskarta | En politisk karta visar länder, gränser och städer.
+Vilken karta visar bara ett ämne, till exempel nederbörd? | tematisk karta | politisk karta | jordglob | flygfoto | Tematiska kartor har ett särskilt tema.
+Vad slår man upp i registret i en atlas? | var en plats finns | vad en symbol betyder | vem som bor där | vad maten kostar | Registret anger sida och ruta.
+`);
+const GEN = {
+  stader(){ const [s, b, f] = GE_stad(Object.keys(GE_STADER)); 
+    if (Math.random() < .6) return GE_H("Vilken stad är den röda pricken?", s, f, `Den röda pricken är <b>${s}</b>.`, b);
+    const x = GE_par(G4_STLA, a => `I vilket landskap ligger <b>${a}</b>?`, a => `Vilken stad ligger i <b>${a}</b>?`, p => `<b>${p[0]}</b> ligger i <b>${p[1]}</b>.`); return GE_H(...x); },
+  landskap(){ const [l, d] = pick(G4_LAND); return GE_H(`I vilken landsdel ligger <b>${l}</b>?`, d, ["Götaland","Svealand","Norrland"], `<b>${l}</b> hör till <b>${d}</b>.`, "", 3); },
+  vatten(){ return GE_radH(G4_VATTEN); },
+  resurser(){ return GE_radH(G4_RES); },
+  karta(){ const t = Math.random(); if (t < .3) return GE_radH(G4_TECKEN);
+    if (t < .6) { const x = GE_ruta(); return GE_H(`I vilken ruta finns ${x.sak[1]}?`, x.ratt, x.fel, `Bokstaven först, sedan siffran: <b>${x.ratt}</b>.`, x.bild); }
+    return GE_skala([1000, 10000, 100000], 9); },
+  norden(){ return GE_radH(G4_NORD); }
+};
+const ALL = Object.keys(GEN);
+const MISSIONS = [
+  {id:"stader", name:"Prickplaneten", desc:"Svenska städer på kartan", color:"radial-gradient(circle at 30% 30%,#ffb3a0,#c4391f)", gens:["stader"]},
+  {id:"landskap", name:"Landskapsmånen", desc:"25 landskap, 3 landsdelar", color:"radial-gradient(circle at 30% 30%,#d2f7a6,#4d9a2a)", gens:["landskap"]},
+  {id:"vatten", name:"Sjöstjärnan", desc:"Sjöar, älvar och hav", color:"radial-gradient(circle at 30% 30%,#a6e4ff,#1f6fd0)", gens:["vatten"]},
+  {id:"resurser", name:"Malmasteroiden", desc:"Naturresurser och istiden", color:"radial-gradient(circle at 30% 30%,#e0d0bf,#7d5a3c)", gens:["resurser"]},
+  {id:"karta", name:"Kartkometen", desc:"Rutnät, tecken och skala", color:"radial-gradient(circle at 30% 30%,#fff0b8,#d69a2e)", gens:["karta"]},
+  {id:"norden", name:"Norrskensringen", desc:"Nordens länder", color:"radial-gradient(circle at 30% 30%,#c9ffe9,#2aa584)", gens:["norden"]},
+  {id:"storm", name:"Geostormen", desc:"60 sekunder – blandat! Hur många poäng?", color:"radial-gradient(circle at 30% 30%,#fff,#ff5fa2 45%,#5b1fd1)", gens:ALL, storm:true}
+];
+const TOPICS = {stader:"Svenska städer", landskap:"Landskap och landsdelar", vatten:"Sjöar, älvar och hav", resurser:"Naturresurser och istiden", karta:"Läsa kartan", norden:"Norden"};
+
+/* ---------- Geografifakta åk 4 ---------- */
+const REGLER = {
+  stader: {r:["Titta först om pricken ligger i norr, i mitten eller i söder.", "Titta sedan om den ligger vid kusten eller inne i landet.", "Många städer ligger vid vatten."], ex:["Kiruna – längst i norr", "Göteborg – västkusten", "Visby – Gotland"]},
+  landskap: {r:["<b>Götaland</b> (söder) har 10 landskap.", "<b>Svealand</b> (mitten) har 6 landskap.", "<b>Norrland</b> (norr) har 9 landskap."], ex:["Götaland: Skåne, Småland, Halland …", "Svealand: Uppland, Södermanland, Västmanland, Närke, Värmland, Dalarna", "Norrland: Jämtland, Lappland, Västerbotten …"]},
+  vatten: {r:["De fyra största sjöarna: Vänern, Vättern, Mälaren, Hjälmaren.", "En älv börjar vid <b>källan</b> och slutar vid <b>mynningen</b>.", "Östersjön har <b>bräckt</b> vatten – lite salt."], ex:["Göta älv rinner från Vänern till Göteborg", "Öresund ligger mellan Sverige och Danmark"]},
+  resurser: {r:["Sveriges viktigaste naturresurser är skog, malm och vattenkraft.", "<b>Förnybart</b> tar inte slut: vind, sol, vatten, skog som får växa igen.", "Inlandsisen formade åsar, sjöar och flyttblock."], ex:["Kiruna – järnmalm", "Falun – koppar", "Skåne – jordbruk"]},
+  karta: {r:["Skala <b>1:10 000</b>: 1 cm på kartan är 10 000 cm = 100 m i verkligheten.", "Ta bort två nollor så får du meter.", "I ett rutnät läser man bokstaven först och siffran sedan."], ex:["1:1 000 → 1 cm = 10 m", "1:100 000 → 1 cm = 1 km"]},
+  norden: {r:["Länder: Sverige, Norge, Danmark, Finland, Island.", "Självstyrande områden: Grönland och Färöarna (Danmark) samt Åland (Finland)."], ex:["Norge – fjordar, olja, lax", "Island – vulkaner och geysrar", "Danmark – jordbruk", "Finland – sjöar och skog"]}
+};
+
+const RANKS=[[0,"Kadett"],[4,"Pilot"],[8,"Kapten"],[12,"Major"],[15,"Kommendör"],[18,"Rymdamiral"]];
+
+/* ---------- Spara ---------- */
+let save={stars:{},hi:0,sound:true};
+try{ Object.assign(save, JSON.parse(localStorage.getItem("pluggspel-ge4")||"{}")); }catch(e){}
+const persist=()=>{ try{ localStorage.setItem("pluggspel-ge4",JSON.stringify(save)); }catch(e){} };
+const total=()=>Object.values(save.stars).reduce((a,b)=>a+b,0);
+
+/* ---------- Skärmar ---------- */
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
+  if(id==="start") MS.home(); else MS.enterScreen();
+  scrollTo(0,0);
+}
+let session=0;
+function toStart(){ session++; clearInterval(timerId); MS.hush(); show("start"); renderStart(); }
+const inGame=()=>document.getElementById("game").classList.contains("active");
+function pauseGame(){
+  if(!inGame()) return;
+  clearInterval(timerId);
+  MS.pause({ruleId:curGen, onResume:resumeTimer, onQuit:toStart});
+}
+function resumeTimer(){ if(mission && mission.storm && timeLeft>0 && inGame()) startTimer(); }
+function showRule(){ clearInterval(timerId); MS.openRules(curGen,{onClose:resumeTimer}); }
+function readQ(){ if(cur) MS.say(cur.say||cur.q,{force:true}); }
+function renderStart(){
+  document.getElementById("total").textContent=`${total()} / ${(MISSIONS.length-1)*3}`;
+  document.getElementById("hi").textContent=save.hi;
+  document.getElementById("rank").textContent=RANKS.filter(r=>total()>=r[0]).pop()[1];
+  const box=document.getElementById("planets"); box.innerHTML="";
+  MISSIONS.forEach((m,i)=>{
+    const s=save.stars[m.id]||0, el=document.createElement("div");
+    el.className="planet"+(m.storm?" storm":"");
+    el.innerHTML=`<div class="orb" style="background:${m.color}"></div><div><div class="name">${m.name}</div><div class="desc">${m.desc}</div>
+      <div class="st">${m.storm?`☄️ Rekord: ${save.hi} p`:"⭐".repeat(s)+"☆".repeat(3-s)}</div></div>`;
+    el.onclick=()=>startMission(i); box.appendChild(el);
+  });
+}
+
+/* ---------- Spelmotor ---------- */
+const PER_MISSION=10, STORM_TIME=60;
+let missionIdx=0, mission, lives, done, points, combo, cur, input="", busy=false, timerId, timeLeft;
+let curGen=null, qStart=0;
+
+function startMission(i){
+  session++; missionIdx=i; mission=MISSIONS[i]; lives=3; done=0; points=0; combo=0;
+  document.getElementById("goal").style.background=mission.color;
+  document.getElementById("track").style.display=mission.storm?"none":"block";
+  document.getElementById("timer").style.display=mission.storm?"block":"none";
+  show("game"); updateHud(); nextQ();
+  clearInterval(timerId);
+  if(mission.storm){ timeLeft=STORM_TIME; startTimer(); }
+}
+function startTimer(){
+  clearInterval(timerId); let lastSec=Math.ceil(timeLeft);
+  timerId=setInterval(()=>{ timeLeft-=.1;
+    document.getElementById("timerBar").style.width=Math.max(0,timeLeft/STORM_TIME*100)+"%";
+    const s=Math.ceil(timeLeft); if(s!==lastSec){ lastSec=s; if(s>0 && s<=5) MS.sfx.tick(); }
+    if(timeLeft<=0){ clearInterval(timerId); endMission(true); } },100);
+}
+function updateHud(){
+  document.getElementById("lives").textContent=mission.storm?"☄️":"🛡️".repeat(lives)+"▫️".repeat(3-lives);
+  document.getElementById("points").textContent=points+" p";
+  document.getElementById("combo").textContent=combo>=2?`🔥 x${Math.min(combo,5)}`:"";
+  document.getElementById("rocket").style.left=`calc(${done/PER_MISSION*100}% - ${done/PER_MISSION*50}px)`;
+}
+function nextQ(){
+  busy=false; input=""; qStart=Date.now();
+  const g=pick(mission.gens); cur=GEN[g](); curGen=g;
+  if(MS.autoRead() && !mission.storm){ const my=session; setTimeout(()=>{ if(my===session && !MS.isOpen()) readQ(); },300); }
+  document.getElementById("topic").textContent=TOPICS[g];
+  const q=document.getElementById("q"); q.innerHTML=cur.q; q.className="q"+(cur.text?" text":"");
+  document.getElementById("fb").innerHTML="";
+  const area=document.getElementById("inputArea"); area.innerHTML="";
+  if(cur.choices){
+    const c=document.createElement("div"); c.className="choices";
+    cur.choices.forEach(ch=>{ const b=document.createElement("button"); b.className="choice"+(String(ch).replace(/<[^>]+>/g,"").length>9?" long":""); b.innerHTML=ch;
+      b.onclick=()=>check(ch,b); c.appendChild(b); });
+    area.appendChild(c);
+  } else {
+    area.innerHTML=`<div class="answerbox" id="ab">&nbsp;</div><div class="keypad">
+      ${["7","8","9","⌫","4","5","6","OK","1","2","3","−","0",","].map(k=>`<button class="key${k==="OK"?" ok":""}" data-k="${k}">${k}</button>`).join("")}</div>`;
+    area.querySelectorAll(".key").forEach(b=>b.onclick=()=>press(b.dataset.k));
+  }
+}
+function press(k){
+  if(busy||cur.choices) return;
+  if(k==="OK") return submit();
+  if(k==="⌫") input=input.slice(0,-1);
+  else if(k==="−"){ input = input.startsWith("−") ? input.slice(1) : "−"+input; }
+  else if(k===","){ if(!input.includes(",")) input+= (input===""||input==="−")?"0,":","; }
+  else if(input.replace(/[−,]/g,"").length<7) input+=k;
+  const ab=document.getElementById("ab"); ab.textContent=input||" "; ab.className="answerbox";
+}
+function submit(){
+  if(!input || input==="−") return;
+  const val=parseFloat(input.replace("−","-").replace(",","."));
+  check(val,document.getElementById("ab"));
+}
+function check(val,el){
+  if(busy) return; busy=true;
+  const ok = cur.choices ? val===cur.correct : Math.abs(val-cur.answer)<1e-6;
+  const fb=document.getElementById("fb");
+  MS.record(curGen, ok, Date.now()-qStart);
+  if(ok){
+    combo++; done++;
+    const gain=10*Math.min(combo,5); points+=gain;
+    el.classList.add("good"); MS.sfx.good(combo);
+    if(!mission.storm) setTimeout(()=>MS.sfx.whoosh(),120);
+    floatText(`+${gain}`, el);
+    const word=MS.praise(combo);
+    fb.innerHTML=`<span class="ok">${MS.isStreak(combo)?"🔥 ":""}${MS.plain(word)}</span>`;
+    if(MS.isStreak(combo)){ setTimeout(()=>MS.sfx.streak(),200); if(!mission.storm) MS.say(word); }
+  } else {
+    combo=0; if(!mission.storm) lives--;
+    el.classList.add("bad"); MS.sfx.bad();
+    if(cur.choices) document.querySelectorAll(".choice").forEach(b=>{ if(b.innerHTML===cur.correct) b.classList.add("good"); });
+    const right = cur.choices ? cur.correct : fmt(cur.answer);
+    fb.innerHTML=`<span class="no">Inte riktigt.</span> Rätt svar: <b>${right}</b><br><span style="color:var(--muted)">💡 ${cur.explain}</span>`+
+      (REGLER[curGen]?` <button class="ms-rulebtn" onclick="showRule()">📖 Regel</button>`:"");
+  }
+  updateHud();
+  const wait = ok ? (mission.storm?450:900) : (mission.storm?1800:3200);
+  const my=session;
+  setTimeout(()=>{
+    if(my!==session) return;
+    if(mission.storm){ if(timeLeft>0) nextQ(); return; }
+    if(lives<=0) return endMission(false);
+    if(done>=PER_MISSION) return endMission(true);
+    nextQ();
+  }, wait);
+}
+function endMission(success){
+  clearInterval(timerId);
+  const title=document.getElementById("resTitle"), st=document.getElementById("resStars"), txt=document.getElementById("resText"), icon=document.getElementById("resIcon");
+  if(mission.storm){
+    const rec=points>save.hi; if(rec){ save.hi=points; persist(); }
+    icon.textContent="☄️"; title.textContent=rec?"NYTT REKORD!":"Stormen är över!";
+    st.textContent=""; txt.innerHTML=`Du fick <b>${points} poäng</b>.<br>Rekord: ${save.hi} p`;
+    MS.sfx.win(); if(rec) setTimeout(()=>MS.sfx.unlock(),1300);
+    MS.say(rec?`Nytt rekord! ${points} poäng!`:`Stormen är över. Du fick ${points} poäng.`);
+  } else if(success){
+    const before=RANKS.filter(r=>total()>=r[0]).pop()[1];
+    save.stars[mission.id]=Math.max(save.stars[mission.id]||0,lives); persist();
+    const after=RANKS.filter(r=>total()>=r[0]).pop()[1];
+    icon.textContent="🪐"; title.textContent=(typeof WIN==="function")?WIN(mission):`Landat på ${mission.name}!`;
+    st.textContent="⭐".repeat(lives)+"☆".repeat(3-lives);
+    txt.innerHTML=`${points} poäng · ${3-lives} fel`+(after!==before?`<br>🎖️ Befordrad till <b>${after}</b>!`:"")+(lives<3?`<br>Klara uppdraget utan fel för 3 stjärnor.`:"");
+    MS.sfx.win(); if(after!==before) setTimeout(()=>MS.sfx.unlock(),1300);
+    MS.say(after!==before?`${title.textContent} Du är befordrad till ${after}!`:`${title.textContent} ${lives} stjärnor!`);
+  } else {
+    icon.textContent="🛸"; title.textContent="Sköldarna tog slut!";
+    st.textContent=""; txt.innerHTML=`Du klarade ${done} av ${PER_MISSION} uppgifter. Läs tipsen och försök igen – du fixar det!`;
+    MS.sfx.lose(); MS.say("Sköldarna tog slut. Läs regeln och försök igen, du fixar det!");
+  }
+  show("result");
+}
+function floatText(t,el){
+  const r=el.getBoundingClientRect(), f=document.createElement("div");
+  f.className="float"; f.textContent=t; f.style.left=(r.left+r.width/2-20)+"px"; f.style.top=(r.top-10)+"px";
+  document.body.appendChild(f); setTimeout(()=>f.remove(),1000);
+}
+document.addEventListener("keydown",e=>{
+  if(MS.isOpen() || !inGame() || !cur) return;
+  if(e.key==="Escape"){ pauseGame(); return; }
+  if(cur.choices){ const n=parseInt(e.key); const bs=document.querySelectorAll(".choice"); if(n>=1&&n<=bs.length) bs[n-1].click(); return; }
+  if(/^[0-9]$/.test(e.key)) press(e.key);
+  else if(e.key===","||e.key===".") press(",");
+  else if(e.key==="-") press("−");
+  else if(e.key==="Backspace") press("⌫");
+  else if(e.key==="Enter") press("OK");
+});
+
+/* ---------- Stjärnhimmel ---------- */
+const cv=document.getElementById("stars"), cx=cv.getContext("2d"); let pts=[];
+function resize(){ cv.width=innerWidth; cv.height=innerHeight;
+  pts=Array.from({length:Math.floor(innerWidth*innerHeight/5000)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,z:Math.random()*1.6+.3})); }
+function draw(){ cx.clearRect(0,0,cv.width,cv.height);
+  pts.forEach(p=>{ p.x-=p.z*.35; if(p.x<0){p.x=cv.width;p.y=Math.random()*cv.height;}
+    cx.fillStyle=`rgba(255,255,255,${.25+p.z*.4})`; cx.fillRect(p.x,p.y,p.z,p.z); });
+  requestAnimationFrame(draw); }
+addEventListener("resize",resize); resize(); draw();
+
+renderStart();
+MS.init({ak:4, amne:"ge", sk:"ge4", theme:"dark", accent:"#8ff0a4", startEl:document.getElementById("start"),
+  topics:Object.keys(TOPICS).map(k=>{ const m=MISSIONS.find(m=>!m.storm && m.gens.length===1 && m.gens[0]===k); return {id:k, name:TOPICS[k], color:m?m.color:""}; }),
+  rules:REGLER,
+  onPlay:id=>{ const i=MISSIONS.findIndex(m=>!m.storm && m.gens[0]===id); if(i>=0) startMission(i); },
+  onBack:toStart});
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("../sw.js").catch(()=>{});
+</script>
+</body>
+</html>

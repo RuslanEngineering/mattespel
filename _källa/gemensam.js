@@ -1,7 +1,7 @@
-/* ====== Gemensam modul för alla spel i Pluggspel (matte, svenska, engelska): ljud, röst, statistik, regler och navigation ====== */
+/* ====== Gemensam modul för alla spel i Pluggspel (matte, svenska, engelska, geografi): ljud, röst, statistik, regler och navigation ====== */
 const MS = (() => {
 const SPEL = @@SPELLISTA@@;
-const AMNEN = {ma:{n:"Matte", e:"🔢", regler:"Matteregler"}, sv:{n:"Svenska", e:"📚", regler:"Svenskaregler"}, en:{n:"Engelska", e:"🇬🇧", regler:"Engelskaregler"}};
+const AMNEN = {ma:{n:"Matte", e:"🔢", regler:"Matteregler"}, sv:{n:"Svenska", e:"📚", regler:"Svenskaregler"}, en:{n:"Engelska", e:"🇬🇧", regler:"Engelskaregler"}, ge:{n:"Geografi", e:"🌍", regler:"Geografifakta"}};
 const AM = sp => AMNEN[(sp||C).amne||"ma"];
 const LS = {
   get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
@@ -160,7 +160,7 @@ function activeChar(){ let c=charById(S.char||"auto"); if(c.id==="auto") c=charB
 function speakable(h){
   if(C.amne && C.amne!=="ma")   /* språkspel: inga matteord, bara ta bort HTML */
     return String(h).replace(/<br\s*\/?>/g,". ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&")
-      .replace(/_{2,}/g," blank ").replace(/\s+/g," ").trim();
+      .replace(/_{2,}/g," blank ").replace(/km²/g,"kvadratkilometer").replace(/(\d) (?=\d{3}(?!\d))/g,"$1").replace(/\s+/g," ").trim();
   return String(h)
     .replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g," $1 genom $2 ")
     .replace(/<sup>([^<]*)<\/sup>/g," upphöjt till $1 ")
@@ -223,7 +223,7 @@ function hush(){ try{ if(synth) synth.cancel(); }catch(e){} }
 const PRAISE_LOW=["Mums!","Smaskigt!","Rätt!","Jättebra!","Gott!","Wow!","Snyggt!","Toppen!","Du är grym!","Ja, precis!"];
 const PRAISE_HIGH=["Rätt!","Snyggt!","Perfekt!","Klockrent!","Toppen!","Grymt!","Helt rätt!","Starkt!"];
 const STREAK={3:"Tre rätt i rad!",5:"Fem i rad! Du är het!",7:"Sju i rad! Otroligt!",10:"Tio i rad! Du är en stjärna!"};
-const STREAK_MA={10:"Tio i rad! Du är en mattestjärna!"}, STREAK_SV={10:"Tio i rad! Du är en språkstjärna!"};
+const STREAK_MA={10:"Tio i rad! Du är en mattestjärna!"}, STREAK_SV={10:"Tio i rad! Du är en språkstjärna!"}, STREAK_GE={10:"Tio i rad! Du är en geografistjärna!"};
 /* Engelskaspelen berömmer på engelska (läses med engelsk röst) */
 const PRAISE_EN=["«Great!»","«Well done!»","«Awesome!»","«Super!»","«Excellent!»","«Perfect!»","«Nice one!»","«You got it!»","«Brilliant!»"];
 const STREAK_EN={3:"«Three in a row!»",5:"«Five in a row! You're on fire!»",7:"«Seven in a row! Amazing!»",10:"«Ten in a row! You're a star!»"};
@@ -231,7 +231,7 @@ const TRY=["Nästan! Försök igen.","Inte riktigt. Titta på tipset.","Ingen fa
 const isStreak=n=>!!STREAK[n];
 const praise=n=>{
   if(C.amne==="en") return STREAK_EN[n]||any(PRAISE_EN);
-  return (C.amne==="sv"?STREAK_SV:STREAK_MA)[n]||STREAK[n]||any(C.ak&&C.ak<=3?PRAISE_LOW:PRAISE_HIGH);
+  return (C.amne==="sv"?STREAK_SV:C.amne==="ge"?STREAK_GE:STREAK_MA)[n]||STREAK[n]||any(C.ak&&C.ak<=3?PRAISE_LOW:PRAISE_HIGH);
 };
 const encourage=()=>any(TRY);
 const plain=t=>String(t).replace(/[«»]/g,"");
@@ -594,7 +594,7 @@ function openShare(){
   const msg=t=>{ const m=p.querySelector("#ms-sharemsg"); if(m) m.textContent=t; };
   p.addEventListener("click",async e=>{
     const b=e.target.closest("[data-s]"); if(!b) return;
-    if(b.dataset.s==="share"){ try{ await navigator.share({title:"Pluggspel", text:"Roliga spel i matte, svenska och engelska för årskurs 1–9", url}); }catch(err){} }
+    if(b.dataset.s==="share"){ try{ await navigator.share({title:"Pluggspel", text:"Roliga spel i matte, svenska, engelska och geografi för årskurs 1–9", url}); }catch(err){} }
     else{
       let ok=false;
       try{ await navigator.clipboard.writeText(url); ok=true; }catch(err){}

@@ -1,4 +1,4 @@
-﻿# Bygger alla spel i Pluggspel (matte, svenska, engelska) från mallarna och innehållsfilerna.
+﻿# Bygger alla spel i Pluggspel (matte, svenska, engelska, geografi) från mallarna och innehållsfilerna.
 # Kör:  powershell -ExecutionPolicy Bypass -File _källa\bygg.ps1   (från mappen Matte)
 $ErrorActionPreference = "Stop"
 $src  = $PSScriptRoot
@@ -36,6 +36,9 @@ $gem = [IO.File]::ReadAllText((Join-Path $src "gemensam.js"), $enc).Replace("@@S
 foreach ($g in $cfg) {
   $t = [IO.File]::ReadAllText((Join-Path $src $g.mall), $enc)
   $content = [IO.File]::ReadAllText((InnehallFil $g), $enc)
+  # Delad bas för ämnet (t.ex. kartor och flaggor för geografi) läggs före innehållet
+  $bas = Join-Path $src ("innehall\bas-" + (Amne $g) + ".js")
+  if (Test-Path $bas) { $content = [IO.File]::ReadAllText($bas, $enc) + "`n" + $content }
   $regler  = [IO.File]::ReadAllText((ReglerFil $g), $enc)
   $t = $t.Replace("/*@@GEMENSAM@@*/", $gem).Replace("/*@@INNEHALL@@*/", $content.TrimEnd() + "`n`n" + $regler).Replace("@@AK@@", [string]$g.ak)
   $t = $t.Replace("@@AMNE@@", (Amne $g)).Replace("@@SKJS@@", (SkJs $g))
@@ -53,7 +56,8 @@ foreach ($g in $cfg) {
 $amnen = @(
   @{ id = "ma"; namn = "Matte" },
   @{ id = "sv"; namn = "Svenska" },
-  @{ id = "en"; namn = "Engelska" }
+  @{ id = "en"; namn = "Engelska" },
+  @{ id = "ge"; namn = "Geografi" }
 )
 $groups = @(
   @{ name = "Lågstadiet"; from = 1; to = 3 },

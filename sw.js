@@ -1,6 +1,6 @@
 // Offline-stöd: sparar spelen i telefonen så att de fungerar utan internet.
 // Den här filen skapas av _källa/bygg.ps1 – ändra i _källa/mall-sw.js i stället.
-const CACHE = "mattespel-20261221-2234";
+const CACHE = "mattespel-20261222-1949";
 const FILES = [
   "./",
   "./index.html",
@@ -34,7 +34,16 @@ const FILES = [
   "./%C3%A5rskurs%206/stargrammar-en-ak6.html",
   "./%C3%A5rskurs%207/englishnebula-en-ak7.html",
   "./%C3%A5rskurs%208/cometenglish-en-ak8.html",
-  "./%C3%A5rskurs%209/galaxyenglish-en-ak9.html"
+  "./%C3%A5rskurs%209/galaxyenglish-en-ak9.html",
+  "./%C3%A5rskurs%201/kartmumset-ge-ak1.html",
+  "./%C3%A5rskurs%202/kartmumset-ge-ak2.html",
+  "./%C3%A5rskurs%203/kartmumset-ge-ak3.html",
+  "./%C3%A5rskurs%204/kartraketen-ge-ak4.html",
+  "./%C3%A5rskurs%205/europaresan-ge-ak5.html",
+  "./%C3%A5rskurs%206/varldsresan-ge-ak6.html",
+  "./%C3%A5rskurs%207/vulkanresan-ge-ak7.html",
+  "./%C3%A5rskurs%208/storstadsresan-ge-ak8.html",
+  "./%C3%A5rskurs%209/framtidsresan-ge-ak9.html"
 ];
 
 self.addEventListener("install", e => {

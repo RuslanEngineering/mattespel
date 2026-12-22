@@ -1,5 +1,5 @@
-// Kontrollerar innehållsfiler för svenska- och engelskaspelen.
-// Kör:  node _källa/testa-innehall.js sv 3     (ämne sv|en, årskurs 1–9)
+// Kontrollerar innehållsfiler för svenska-, engelska- och geografispelen.
+// Kör:  node _källa/testa-innehall.js sv 3     (ämne sv|en|ge, årskurs 1–9)
 //       node _källa/testa-innehall.js alla
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const dir = path.join(__dirname, "innehall");
@@ -19,7 +19,8 @@ function load(amne, ak) {
   const f1 = path.join(dir, `${amne}-ak${ak}.js`), f2 = path.join(dir, `regler-${amne}-ak${ak}.js`);
   const missing = [f1, f2].filter(f => !fs.existsSync(f));
   if (missing.length) throw new Error("Saknas: " + missing.map(f => path.basename(f)).join(", "));
-  const code = fs.readFileSync(f1, "utf8") + "\n" + fs.readFileSync(f2, "utf8") +
+  const bas = path.join(dir, `bas-${amne}.js`);
+  const code = (fs.existsSync(bas) ? fs.readFileSync(bas, "utf8") + "\n" : "") + fs.readFileSync(f1, "utf8") + "\n" + fs.readFileSync(f2, "utf8") +
     "\n;this.__out={WORLDS:typeof WORLDS!=='undefined'?WORLDS:null, GEN:typeof GEN!=='undefined'?GEN:null," +
     "MISSIONS:typeof MISSIONS!=='undefined'?MISSIONS:null, TOPICS:typeof TOPICS!=='undefined'?TOPICS:null, REGLER:typeof REGLER!=='undefined'?REGLER:null};";
   const ctx = helpers(); vm.createContext(ctx); vm.runInContext(code, ctx, { filename: path.basename(f1) });
@@ -100,7 +101,7 @@ function test(amne, ak, runs = 400) {
 }
 
 const [a, b] = process.argv.slice(2);
-const jobs = a === "alla" || !a ? ["sv", "en"].flatMap(x => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => [x, k])) : b ? [[a, +b]] : [1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => [a, k]);
+const jobs = a === "alla" || !a ? ["sv", "en", "ge"].flatMap(x => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => [x, k])) : b ? [[a, +b]] : [1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => [a, k]);
 let bad = 0;
 for (const [x, k] of jobs) {
   try { const r = test(x, k); if (r.errs.length) { bad++; console.log(`❌ ${r.tag}:\n  - ` + r.errs.slice(0, 25).join("\n  - ")); } else console.log(`✅ ${r.tag} (${r.n} områden)`); }
